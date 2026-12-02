@@ -6,6 +6,10 @@
 
 <h3>Improvements</h3>
 
+* Check the shape and photon counts of the Gaussian coherent-state smoke test's
+  returned samples, and add regression cases for invalid sample results.
+  [(#63)](https://github.com/KharonByte/strawberryfields/pull/63)
+
 * Enable 148 supported backend test cases and enforce their execution in CPU CI,
   retaining exclusions for TensorFlow checks that require unbatched execution.
   Reject duplicate JUnit cases that could conceal missing parameter coverage.
