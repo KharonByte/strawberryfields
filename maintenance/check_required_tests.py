@@ -294,6 +294,13 @@ BATCH_CAPABLE_REQUIRED[DENSITY_ADAPTER_BATCH] = {
 }
 BATCH_CAPABLE_REQUIRED.update(
     {
+        ("backend.test_states_probabilities.TestFockProbabilities", "test_gaussian"): {
+            backend: 9 for backend in BACKENDS
+        },
+        ("backend.test_states_probabilities.TestFockProbabilities", "test_nongaussian"): {
+            "fock": 9,
+            "tf": 9,
+        },
         ("backend.test_states_probabilities.TestAllFockProbs", "test_two_mode_gaussian"): {
             "fock": 9,
             "tf": 9,
