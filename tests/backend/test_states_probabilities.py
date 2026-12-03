@@ -87,12 +87,23 @@ def _coherent_probability_inputs(a, phi, cutoff, batch_size):
     return alpha, np.abs(coefficients) ** 2
 
 
+def _record_batched_probability_shapes(request, state, probability):
+    """Report actual TensorFlow storage and return shape in the matrix JUnit."""
+    request.node.user_properties.extend(
+        [
+            ("fock_prob_state_is_pure", str(state.is_pure)),
+            ("fock_prob_state_data_shape", str(tuple(state.data.shape))),
+            ("fock_prob_return_shape", str(np.shape(probability))),
+        ]
+    )
+
+
 @pytest.mark.parametrize("a", MAG_ALPHAS)
 @pytest.mark.parametrize("phi", PHASE_ALPHAS)
 class TestFockProbabilities:
     """Tests for the fock_prob state method"""
 
-    def test_gaussian(self, a, phi, setup_backend, cutoff, batch_size, tol):
+    def test_gaussian(self, a, phi, setup_backend, cutoff, batch_size, tol, request):
         """Tests that probabilities of particular Fock states
         |n> are correct for a gaussian state."""
         backend = setup_backend(1)
@@ -107,9 +118,11 @@ class TestFockProbabilities:
         for n in range(cutoff):
             prob_n = state.fock_prob([n])
             assert_probabilities(prob_n, ref_probs[..., n], shape, tol)
+            if members is not None and n == 0:
+                _record_batched_probability_shapes(request, state, prob_n)
 
     @pytest.mark.backends("fock", "tf")
-    def test_nongaussian(self, a, phi, setup_backend, cutoff, batch_size, tol):
+    def test_nongaussian(self, a, phi, setup_backend, cutoff, batch_size, tol, request):
         """Tests that probabilities of particular Fock states |n> are
         correct for a nongaussian state."""
         backend = setup_backend(2)
@@ -125,6 +138,8 @@ class TestFockProbabilities:
         for n in range(cutoff):
             prob_n = state.fock_prob([n, cutoff // 2])
             assert_probabilities(prob_n, ref_probs[..., n], shape, tol)
+            if members is not None and n == 0:
+                _record_batched_probability_shapes(request, state, prob_n)
 
 
 @pytest.mark.backends("fock", "tf", "gaussian")

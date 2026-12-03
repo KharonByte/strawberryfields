@@ -6,6 +6,10 @@
 
 <h3>Improvements</h3>
 
+* Use distinct TensorFlow batch inputs in the two direct Fock-probability tests,
+  and require those cases in CPU CI.
+  [(#65)](https://github.com/KharonByte/strawberryfields/pull/65)
+
 * Check the shape and photon counts of the Gaussian coherent-state smoke test's
   returned samples, and add regression cases for invalid sample results.
   [(#63)](https://github.com/KharonByte/strawberryfields/pull/63)
