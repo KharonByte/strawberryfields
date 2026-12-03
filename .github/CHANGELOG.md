@@ -21,6 +21,9 @@
 
 <h3>Bug fixes</h3>
 
+* Update the shared CI certifi pin to 2026.10.23 to remove the affected emSign
+  trust roots. [(#64)](https://github.com/KharonByte/strawberryfields/pull/64)
+
 * Correct Gaussian reduced density matrices for entangled subsystems and use
   interleaved ket/bra axes for multi-mode output. Pure-state reductions retain
   the probability below the Fock cutoff instead of renormalising it to one.
