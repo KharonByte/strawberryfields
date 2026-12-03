@@ -77,6 +77,16 @@ def test_probability_scalar_reference_assertions(corruption):
             assert_probabilities(actual, 0.25, (2,), 0.001)
 
 
+def _coherent_probability_inputs(a, phi, cutoff, batch_size):
+    """Keep the original first magnitude and distinguish all batch members."""
+    magnitudes = a if batch_size is None else np.linspace(a, 0.8 - a / 2, batch_size)
+    alpha = magnitudes * np.exp(1j * phi)
+    amplitudes = np.asarray(alpha)[..., None]
+    n = np.arange(cutoff)
+    coefficients = np.exp(-0.5 * np.abs(amplitudes) ** 2) * amplitudes**n / np.sqrt(fac(n))
+    return alpha, np.abs(coefficients) ** 2
+
+
 @pytest.mark.parametrize("a", MAG_ALPHAS)
 @pytest.mark.parametrize("phi", PHASE_ALPHAS)
 class TestFockProbabilities:
@@ -87,18 +97,16 @@ class TestFockProbabilities:
         |n> are correct for a gaussian state."""
         backend = setup_backend(1)
 
-        alpha = a * np.exp(1j * phi)
-        n = np.arange(cutoff)
-        ref_state = np.exp(-0.5 * np.abs(alpha) ** 2) * alpha**n / np.sqrt(fac(n))
-        ref_probs = np.abs(ref_state) ** 2
+        members = batch_size if backend.short_name == "tf" else None
+        alpha, ref_probs = _coherent_probability_inputs(a, phi, cutoff, members)
 
         backend.prepare_coherent_state(np.abs(alpha), np.angle(alpha), 0)
         state = backend.state()
-        shape = (batch_size,) if backend.short_name == "tf" and batch_size is not None else ()
+        shape = (members,) if members is not None else ()
 
         for n in range(cutoff):
             prob_n = state.fock_prob([n])
-            assert_probabilities(prob_n, ref_probs[n], shape, tol)
+            assert_probabilities(prob_n, ref_probs[..., n], shape, tol)
 
     @pytest.mark.backends("fock", "tf")
     def test_nongaussian(self, a, phi, setup_backend, cutoff, batch_size, tol):
@@ -106,19 +114,17 @@ class TestFockProbabilities:
         correct for a nongaussian state."""
         backend = setup_backend(2)
 
-        alpha = a * np.exp(1j * phi)
-        n = np.arange(cutoff)
-        ref_state = np.exp(-0.5 * np.abs(alpha) ** 2) * alpha**n / np.sqrt(fac(n))
-        ref_probs = np.abs(ref_state) ** 2
+        members = batch_size if backend.short_name == "tf" else None
+        alpha, ref_probs = _coherent_probability_inputs(a, phi, cutoff, members)
 
         backend.prepare_coherent_state(np.abs(alpha), np.angle(alpha), 0)
         backend.prepare_fock_state(cutoff // 2, 1)
         state = backend.state()
-        shape = (batch_size,) if backend.short_name == "tf" and batch_size is not None else ()
+        shape = (members,) if members is not None else ()
 
         for n in range(cutoff):
             prob_n = state.fock_prob([n, cutoff // 2])
-            assert_probabilities(prob_n, ref_probs[n], shape, tol)
+            assert_probabilities(prob_n, ref_probs[..., n], shape, tol)
 
 
 @pytest.mark.backends("fock", "tf", "gaussian")
