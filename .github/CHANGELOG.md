@@ -25,6 +25,9 @@
 
 <h3>Bug fixes</h3>
 
+* Keep Bosonic state mode labels aligned with their values when modes are
+  requested out of order. [(#69)](https://github.com/KharonByte/strawberryfields/pull/69)
+
 * Update the shared CI certifi pin to 2026.10.23 to remove the affected emSign
   trust roots. [(#64)](https://github.com/KharonByte/strawberryfields/pull/64)
 
