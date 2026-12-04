@@ -35,6 +35,9 @@
   interleaved ket/bra axes for multi-mode output. Pure-state reductions retain
   the probability below the Fock cutoff instead of renormalising it to one.
 
+* Keep the default Gaussian state attached to surviving modes after deleting an
+  interior mode. [(#70)](https://github.com/KharonByte/strawberryfields/pull/70)
+
 * Convert bosonic quadrature ordering correctly when computing density matrices
   and photon-number probabilities.
 
