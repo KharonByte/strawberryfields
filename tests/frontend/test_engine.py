@@ -16,10 +16,18 @@ r"""Unit tests for engine.py"""
 import pytest
 import numpy as np
 
-tf = pytest.importorskip("tensorflow", minversion="2.0")
 import strawberryfields as sf
 from strawberryfields import ops
 from strawberryfields.backends.base import BaseBackend
+
+try:
+    import tensorflow as tf
+except ModuleNotFoundError as exc:
+    if exc.name != "tensorflow":
+        raise
+    tf = None
+
+TF_AVAILABLE = tf is not None and tf.__version__.split(".", 1)[0] == "2"
 
 pytestmark = pytest.mark.frontend
 
@@ -44,16 +52,28 @@ def prog():
 batch_engines = [
     sf.Engine("gaussian", backend_options={"batch_size": 2, "cutoff_dim": 6}),
     sf.Engine("fock", backend_options={"batch_size": 2, "cutoff_dim": 6}),
-    sf.Engine("tf", backend_options={"batch_size": 2, "cutoff_dim": 6}),
-    sf.Engine("tf", backend_options={"batch_size": 2, "cutoff_dim": 6, "dtype": tf.complex128}),
 ]
 
 engines = [
     sf.Engine("gaussian", backend_options={"cutoff_dim": 6}),
     sf.Engine("fock", backend_options={"cutoff_dim": 6}),
-    sf.Engine("tf", backend_options={"cutoff_dim": 6}),
-    sf.Engine("tf", backend_options={"cutoff_dim": 6, "dtype": tf.complex128}),
 ]
+
+if TF_AVAILABLE:
+    batch_engines.extend(
+        [
+            sf.Engine("tf", backend_options={"batch_size": 2, "cutoff_dim": 6}),
+            sf.Engine(
+                "tf", backend_options={"batch_size": 2, "cutoff_dim": 6, "dtype": tf.complex128}
+            ),
+        ]
+    )
+    engines.extend(
+        [
+            sf.Engine("tf", backend_options={"cutoff_dim": 6}),
+            sf.Engine("tf", backend_options={"cutoff_dim": 6, "dtype": tf.complex128}),
+        ]
+    )
 
 
 class TestEngine:
@@ -343,6 +363,8 @@ class TestEngineProgramInteraction:
 
     def test_samples_dict_batched(self):
         """Test the case of storing all samples for batches"""
+        if not TF_AVAILABLE:
+            pytest.skip("This test requires TensorFlow 2")
         batch_size = 2
         eng = sf.Engine("tf", backend_options={"batch_size": batch_size, "cutoff_dim": 6})
         prog = sf.Program(5)
