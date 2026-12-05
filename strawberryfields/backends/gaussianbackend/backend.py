@@ -279,10 +279,16 @@ class GaussianBackend(BaseGaussian):
         m = self.circuit.scovmat()
         r = self.circuit.smean()
 
+        active_modes = self.get_modes()
         if modes is None:
-            modes = list(range(len(self.get_modes())))
+            # Deletion leaves gaps in the circuit's physical quadrature slots.
+            physical_modes = active_modes
+            modes = list(range(len(active_modes)))
+        else:
+            physical_modes = modes
 
-        listmodes = list(concatenate((2 * array(modes), 2 * array(modes) + 1)))
+        physical_modes = array(physical_modes)
+        listmodes = list(concatenate((2 * physical_modes, 2 * physical_modes + 1)))
         covmat = empty((2 * len(modes), 2 * len(modes)))
         means = r[listmodes]
 
@@ -293,7 +299,7 @@ class GaussianBackend(BaseGaussian):
         means *= sqrt(2 * self.circuit.hbar) / 2
         covmat *= self.circuit.hbar / 2
 
-        mode_names = ["q[{}]".format(i) for i in array(self.get_modes())[modes]]
+        mode_names = ["q[{}]".format(i) for i in array(active_modes)[modes]]
         return BaseGaussianState((means, covmat), len(modes), mode_names=mode_names)
 
     def mzgate(self, phi_in, phi_ex, mode1, mode2):
