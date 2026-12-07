@@ -29,6 +29,9 @@
 
 <h3>Bug fixes</h3>
 
+* Preserve the accumulated rotation when the optimizer combines Fourier gates.
+  [(#76)](https://github.com/KharonByte/strawberryfields/pull/76)
+
 * Keep Bosonic state mode labels aligned with their values when modes are
   requested out of order. [(#69)](https://github.com/KharonByte/strawberryfields/pull/69)
 
