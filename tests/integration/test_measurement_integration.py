@@ -146,8 +146,9 @@ class TestPostselection:
             else:
                 assert np.all(photons_out == total_photons)
 
-    @pytest.mark.backends("gaussian", "fock")
+    @pytest.mark.backends("gaussian", "fock", "tf")
     @pytest.mark.parametrize("cutoff", [48], indirect=True)
+    @pytest.mark.usefixtures("skip_tf_batch")
     def test_embed_graph(self, setup_eng, hbar, state_moments):
         """Test that an embedded graph has the right total mean photon number."""
 
