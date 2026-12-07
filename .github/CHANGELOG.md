@@ -6,6 +6,10 @@
 
 <h3>Improvements</h3>
 
+* Exercise the existing two-mode graph mean-photon check with unbatched TensorFlow,
+  while keeping the batch exclusions.
+  [(#72)](https://github.com/KharonByte/strawberryfields/pull/72)
+
 * Collect the existing core Engine and parameter tests when TensorFlow is not
   installed, while keeping TensorFlow-only checks conditional.
   [(#71)](https://github.com/KharonByte/strawberryfields/pull/71)
