@@ -118,11 +118,19 @@ class TestGateBasics:
             ):
                 G.__or__([0, 0])
 
-    def test_non_trivial_merging(self, G, H):
+    def test_non_trivial_merging(self, G, H, prog):
         """test the merging of two gates (with default values
         for optional parameters)"""
-        if G.__class__ in ops.zero_args_gates:
-            pytest.skip("Gates with no arguments are not merged")
+        if isinstance(G, ops.Fouriergate):
+            wire = prog.register[0]
+            G | wire
+            H | wire
+            (command,) = prog.optimize().compile(compiler="gaussian").circuit
+            assert command.reg == [wire]
+            assert isinstance(command.op, ops.Rgate)
+            assert command.op.p == [np.pi]
+            assert not command.op.dagger
+            return
 
         merged = G.merge(H)
 
