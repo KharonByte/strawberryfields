@@ -65,6 +65,9 @@
 
 <h3>Documentation</h3>
 
+* Clarify when threshold measurements update the circuit state and how the Gaussian
+  backend handles click samples and postselection. [(#82)](https://github.com/KharonByte/strawberryfields/pull/82)
+
 * Modified `CONTRIBUTING.md`, `PULL_REQUEST_TEMPLATE.md`, `README.md`, and `research.rst`, to clarify that we are not accepting Pull Requests for new features at this time.
 
 * Deleted `CHALLENGES.md` since we're no longer accepting contributions for anything other than bug fixes and docs fixes.

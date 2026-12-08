@@ -1208,10 +1208,13 @@ class MeasureFock(Measurement):
 
 
 class MeasureThreshold(Measurement):
-    """Measures a set of modes with thresholded Fock-state measurements, i.e.,
-    measuring whether a mode contain zero or nonzero photons.
+    """Measure each mode with a threshold detector.
 
-    After measurement, the modes are reset to the vacuum state.
+    A result of 0 indicates vacuum and 1 indicates one or more photons.
+    The Gaussian backend returns these samples without resetting the measured
+    modes to vacuum or conditioning the circuit state on the outcome.
+    With one shot, requesting an outcome via ``select`` on the Gaussian backend
+    raises :exc:`NotImplementedError`, including when the requested outcome is 0.
     """
 
     ns = None
