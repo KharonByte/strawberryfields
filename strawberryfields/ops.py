@@ -274,15 +274,15 @@ class Measurement(Operation):
     be accessed in the program through the symbolic subsystem reference
     to the measured subsystem.
 
-    When the measurement happens, the state of the system is updated
-    to the conditional state corresponding to the measurement result.
-    Measurements also support postselection, see below.
+    Whether a measurement conditions the circuit state or supports postselection
+    depends on the operation, backend, and shot count. See the concrete
+    measurement’s documentation.
 
     Args:
         select (None, Sequence[Number]): Desired values of the measurement
             results, one for each subsystem the measurement acts on.
-            Allows the post-selection of specific measurement results
-            instead of randomly sampling. None means no postselection.
+            Where supported, these values select outcomes instead of random sampling.
+            None means no postselection.
     """
 
     # todo: self.select could support :class:`~strawberryfields.parameters.Parameter` instances.
