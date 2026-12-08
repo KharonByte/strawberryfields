@@ -32,6 +32,9 @@
 
 <h3>Bug fixes</h3>
 
+* Expand deeply nested acyclic XIR gate definitions without hitting Python's
+  recursion limit. [(#52)](https://github.com/KharonByte/strawberryfields/pull/52)
+
 * Update the workflow setup-python pins to v7.1.0, which includes the upstream
   fix for repeated XML DOCTYPE declarations. [(#43)](https://github.com/KharonByte/strawberryfields/pull/43)
 
