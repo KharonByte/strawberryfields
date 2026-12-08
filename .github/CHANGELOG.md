@@ -32,6 +32,9 @@
 
 <h3>Bug fixes</h3>
 
+* Reject explicit outcome selection for Gaussian threshold measurements with one shot.
+  [(#45)](https://github.com/KharonByte/strawberryfields/pull/45)
+
 * Preserve the accumulated rotation when the optimizer combines Fourier gates.
   [(#76)](https://github.com/KharonByte/strawberryfields/pull/76)
 
