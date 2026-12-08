@@ -280,7 +280,9 @@ class TestParameterTFIntegration:
     """Test integration of the parameter handling system with
     various gates and TensorFlow"""
 
-    pytest.importorskip("tensorflow", minversion="2.0")
+    @pytest.fixture(scope="class", autouse=True)
+    def _requires_tensorflow(self):
+        pytest.importorskip("tensorflow", minversion="2.0")
 
     @staticmethod
     def create_program(gate, mapping):

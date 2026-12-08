@@ -835,6 +835,7 @@ class BosonicBackend(BaseBosonic):
         if modes is None:
             modes = self.get_modes()
 
+        modes = sorted(modes)
         mode_names = ["q[{}]".format(i) for i in modes]
 
         # This next check is a hack if the user has deleted all the modes

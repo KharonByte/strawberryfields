@@ -2290,6 +2290,15 @@ class Fouriergate(Gate):
     def __init__(self):
         super().__init__([np.pi / 2])
 
+    def merge(self, other):
+        """Represent a composed Fourier gate as a rotation of the accumulated angle."""
+        merged = super().merge(other)
+        if merged is None:
+            return None
+
+        angle = merged.p[0]
+        return Rgate(-angle if merged.dagger else angle)
+
     def _decompose(self, reg, **kwargs):
         # into a rotation
         theta = np.pi / 2
