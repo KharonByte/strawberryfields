@@ -6,6 +6,9 @@
 
 <h3>Improvements</h3>
 
+* Update the documentation build's Pillow pin from 12.3.0 to 13.0.0.
+  [(#53)](https://github.com/KharonByte/strawberryfields/pull/53)
+
 * Collect the existing core Engine and parameter tests when TensorFlow is not
   installed, while keeping TensorFlow-only checks conditional.
   [(#71)](https://github.com/KharonByte/strawberryfields/pull/71)
