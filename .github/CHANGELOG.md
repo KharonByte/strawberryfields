@@ -6,6 +6,18 @@
 
 <h3>Improvements</h3>
 
+* Collect the existing core Engine and parameter tests when TensorFlow is not
+  installed, while keeping TensorFlow-only checks conditional.
+  [(#71)](https://github.com/KharonByte/strawberryfields/pull/71)
+
+* Use distinct TensorFlow batch inputs in the two direct Fock-probability tests,
+  and require those cases in CPU CI.
+  [(#65)](https://github.com/KharonByte/strawberryfields/pull/65)
+
+* Check the shape and photon counts of the Gaussian coherent-state smoke test's
+  returned samples, and add regression cases for invalid sample results.
+  [(#63)](https://github.com/KharonByte/strawberryfields/pull/63)
+
 * Enable 148 supported backend test cases and enforce their execution in CPU CI,
   retaining exclusions for TensorFlow checks that require unbatched execution.
   Reject duplicate JUnit cases that could conceal missing parameter coverage.
@@ -17,9 +29,24 @@
 
 <h3>Bug fixes</h3>
 
+* Reject explicit outcome selection for Gaussian threshold measurements with one shot.
+  [(#45)](https://github.com/KharonByte/strawberryfields/pull/45)
+
+* Preserve the accumulated rotation when the optimizer combines Fourier gates.
+  [(#76)](https://github.com/KharonByte/strawberryfields/pull/76)
+
+* Keep Bosonic state mode labels aligned with their values when modes are
+  requested out of order. [(#69)](https://github.com/KharonByte/strawberryfields/pull/69)
+
+* Update the shared CI certifi pin to 2026.10.23 to remove the affected emSign
+  trust roots. [(#64)](https://github.com/KharonByte/strawberryfields/pull/64)
+
 * Correct Gaussian reduced density matrices for entangled subsystems and use
   interleaved ket/bra axes for multi-mode output. Pure-state reductions retain
   the probability below the Fock cutoff instead of renormalising it to one.
+
+* Keep the default Gaussian state attached to surviving modes after deleting an
+  interior mode. [(#70)](https://github.com/KharonByte/strawberryfields/pull/70)
 
 * Convert bosonic quadrature ordering correctly when computing density matrices
   and photon-number probabilities.
