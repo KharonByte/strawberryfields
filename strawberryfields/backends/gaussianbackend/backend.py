@@ -24,6 +24,7 @@ from strawberryfields.backends import BaseGaussian
 from strawberryfields.backends.states import BaseGaussianState
 
 from .gaussiancircuit import GaussianModes
+from .sampling import sample_single_mode
 
 
 class GaussianBackend(BaseGaussian):
@@ -229,6 +230,9 @@ class GaussianBackend(BaseGaussian):
         reduced_cov = cov[ix_(modes_idxs, modes_idxs)]
         reduced_mean = mean[modes_idxs]
 
+        if len(modes) == 1:
+            return sample_single_mode(reduced_mean, reduced_cov, shots)
+
         # check we are sampling from a gaussian state with zero mean
         if allclose(mu, zeros_like(mu)):
             samples = hafnian_sample_state(reduced_cov, shots)
@@ -258,6 +262,8 @@ class GaussianBackend(BaseGaussian):
         modes_idxs = concatenate([x_idxs, p_idxs])
         reduced_cov = cov[ix_(modes_idxs, modes_idxs)]
         reduced_mean = mean[modes_idxs]
+        if len(modes) == 1:
+            return sample_single_mode(reduced_mean, reduced_cov, shots, threshold=True)
         samples = torontonian_sample_state(mu=reduced_mean, cov=reduced_cov, samples=shots)
 
         return samples
@@ -273,10 +279,16 @@ class GaussianBackend(BaseGaussian):
         m = self.circuit.scovmat()
         r = self.circuit.smean()
 
+        active_modes = self.get_modes()
         if modes is None:
-            modes = list(range(len(self.get_modes())))
+            # Deletion leaves gaps in the circuit's physical quadrature slots.
+            physical_modes = active_modes
+            modes = list(range(len(active_modes)))
+        else:
+            physical_modes = modes
 
-        listmodes = list(concatenate((2 * array(modes), 2 * array(modes) + 1)))
+        physical_modes = array(physical_modes)
+        listmodes = list(concatenate((2 * physical_modes, 2 * physical_modes + 1)))
         covmat = empty((2 * len(modes), 2 * len(modes)))
         means = r[listmodes]
 
@@ -287,7 +299,7 @@ class GaussianBackend(BaseGaussian):
         means *= sqrt(2 * self.circuit.hbar) / 2
         covmat *= self.circuit.hbar / 2
 
-        mode_names = ["q[{}]".format(i) for i in array(self.get_modes())[modes]]
+        mode_names = ["q[{}]".format(i) for i in array(active_modes)[modes]]
         return BaseGaussianState((means, covmat), len(modes), mode_names=mode_names)
 
     def mzgate(self, phi_in, phi_ex, mode1, mode2):
