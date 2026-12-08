@@ -32,6 +32,12 @@
 
 <h3>Bug fixes</h3>
 
+* Expand deeply nested acyclic XIR gate definitions without hitting Python's
+  recursion limit. [(#52)](https://github.com/KharonByte/strawberryfields/pull/52)
+
+* Reject explicit outcome selection for Gaussian threshold measurements with one shot.
+  [(#45)](https://github.com/KharonByte/strawberryfields/pull/45)
+
 * Preserve the accumulated rotation when the optimizer combines Fourier gates.
   [(#76)](https://github.com/KharonByte/strawberryfields/pull/76)
 
