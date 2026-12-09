@@ -32,6 +32,9 @@
 
 <h3>Bug fixes</h3>
 
+* Compute Gaussian parity from the selected modes’ means and covariance.
+  [(#84)](https://github.com/KharonByte/strawberryfields/pull/84)
+
 * Expand deeply nested acyclic XIR gate definitions without hitting Python's
   recursion limit. [(#52)](https://github.com/KharonByte/strawberryfields/pull/52)
 
