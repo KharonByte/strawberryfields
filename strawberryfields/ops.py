@@ -274,15 +274,15 @@ class Measurement(Operation):
     be accessed in the program through the symbolic subsystem reference
     to the measured subsystem.
 
-    When the measurement happens, the state of the system is updated
-    to the conditional state corresponding to the measurement result.
-    Measurements also support postselection, see below.
+    Whether a measurement conditions the circuit state or supports postselection
+    depends on the operation, backend, and shot count. See the concrete
+    measurement’s documentation.
 
     Args:
         select (None, Sequence[Number]): Desired values of the measurement
             results, one for each subsystem the measurement acts on.
-            Allows the post-selection of specific measurement results
-            instead of randomly sampling. None means no postselection.
+            Where supported, these values select outcomes instead of random sampling.
+            None means no postselection.
     """
 
     # todo: self.select could support :class:`~strawberryfields.parameters.Parameter` instances.
@@ -1208,10 +1208,13 @@ class MeasureFock(Measurement):
 
 
 class MeasureThreshold(Measurement):
-    """Measures a set of modes with thresholded Fock-state measurements, i.e.,
-    measuring whether a mode contain zero or nonzero photons.
+    """Measure each mode with a threshold detector.
 
-    After measurement, the modes are reset to the vacuum state.
+    A result of 0 indicates vacuum and 1 indicates one or more photons.
+    The Gaussian backend returns these samples without resetting the measured
+    modes to vacuum or conditioning the circuit state on the outcome.
+    With one shot, requesting an outcome via ``select`` on the Gaussian backend
+    raises :exc:`NotImplementedError`, including when the requested outcome is 0.
     """
 
     ns = None
