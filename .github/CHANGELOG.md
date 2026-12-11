@@ -35,6 +35,10 @@
 * Compute Gaussian parity from the selected modes’ means and covariance.
   [(#84)](https://github.com/KharonByte/strawberryfields/pull/84)
 
+* Use the latest completed measurement on the correct wire in linked, one-shot,
+  unbatched Gaussian programs with a fixed active layout.
+  [(#85)](https://github.com/KharonByte/strawberryfields/pull/85)
+
 * Expand deeply nested acyclic XIR gate definitions without hitting Python's
   recursion limit. [(#52)](https://github.com/KharonByte/strawberryfields/pull/52)
 

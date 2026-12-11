@@ -31,12 +31,14 @@ if TYPE_CHECKING:
 
 from strawberryfields.device import Device
 from strawberryfields.result import Result
+from strawberryfields.ops import Measurement, _Delete
+from strawberryfields.parameters import ParameterError, par_regref_deps
 from strawberryfields.io import to_blackbird
 from strawberryfields.logger import create_logger
 from strawberryfields.program import Program
 from strawberryfields.tdm import TDMProgram, reshape_samples
 
-from .backends import load_backend, BosonicBackend
+from .backends import load_backend, BosonicBackend, GaussianBackend
 from .backends.base import BaseBackend, NotApplicableError
 from ._version import __version__
 
@@ -84,6 +86,7 @@ class BaseEngine(abc.ABC):
         self.samples = None
         #: Dict[Any, List]: the measurement results as a dictionary with measured modes as keys
         self.samples_dict = None
+        self._measured_values = {}
 
         if isinstance(backend, str):
             self.backend_name = backend
@@ -146,6 +149,7 @@ class BaseEngine(abc.ABC):
             backend_options (Dict[str, Any]): keyword arguments for the backend,
                 updating (overriding) old values
         """
+        self._measured_values = None
         self.backend_options.update(backend_options)
         for p in self.run_progs:
             p._clear_regrefs()
@@ -243,6 +247,41 @@ class BaseEngine(abc.ABC):
         # from a `BaseEngine` object, in which case an error should be raised.
         raise NotImplementedError("'run_program' method must be implemented on child class")
 
+    @staticmethod
+    def _check_segment_measurements(program, require_local):
+        """Check register ownership and, after handoff loss, measurement order."""
+        measured = set()
+        for cmd in program.circuit:
+            for param in cmd.op.p:
+                for ref in par_regref_deps(param):
+                    if ref is not program.reg_refs.get(ref.ind):
+                        raise ParameterError("Measured parameter belongs to a different program.")
+                    if require_local and ref.ind not in measured:
+                        raise ParameterError("No completed measurement available for this reader.")
+            if isinstance(cmd.op, Measurement):
+                measured.update(ref.ind for ref in cmd.reg)
+
+    @staticmethod
+    def _check_deleting_reader(program, values, first_segment):
+        """Validate inherited inputs before dispatching a one-shot Gaussian deletion."""
+        measured = set()
+        inherited = {}
+        for cmd in program.circuit:
+            for param in cmd.op.p:
+                for ref in par_regref_deps(param):
+                    if ref is not program.reg_refs.get(ref.ind):
+                        raise ParameterError("Measured parameter belongs to a different program.")
+                    if ref.ind in measured or (first_segment and not ref._from_measurement):
+                        continue
+                    value = None if values is None else values.get(ref.ind)
+                    if value is None or not np.array_equal(ref.val, value):
+                        raise ParameterError("No matching completed measurement for this reader.")
+                    inherited[ref.ind] = value
+            if isinstance(cmd.op, Measurement):
+                measured.update(ref.ind for ref in cmd.reg)
+        for mode, value in inherited.items():
+            program.reg_refs[mode]._set_measurement(value.copy())
+
     def _run(self, program, *, args, compile_options, **kwargs):
         """Execute the given programs by sending them to the backend.
 
@@ -280,8 +319,8 @@ class BaseEngine(abc.ABC):
         # Measurements need to know about shots
 
         prev = self.run_progs[-1] if self.run_progs else None  # previous program segment
+        values = self._measured_values
         for p in program:
-
             if self.backend.compiler:
                 default_compiler = getattr(
                     compile_options.get("device"), "default_compiler", self.backend.compiler
@@ -303,25 +342,70 @@ class BaseEngine(abc.ABC):
             if prev is None:
                 # initialize the backend
                 self._init_backend(p.init_num_subsystems)
-            else:
-                # there was a previous program segment
-                if not p.can_follow(prev):
-                    raise RuntimeError(
-                        f"Register mismatch: program {len(self.run_progs)}, '{p.name}'."
-                    )
+            elif not p.can_follow(prev):
+                raise RuntimeError(f"Register mismatch: program {len(self.run_progs)}, '{p.name}'.")
 
-                # Copy the latest measured values in the RegRefs of p.
-                # We cannot copy from prev directly because it could be used in more than one
-                # engine.
+            # A deleted mode remains in reg_refs, and a new mode increases its length.
+            ordinary_gaussian = (
+                type(self.backend) is GaussianBackend
+                and type(p) is Program
+                and not self.backend_options.get("batch_size")
+            )
+            shots = kwargs["shots"]
+            fixed_layout = (
+                ordinary_gaussian and p.init_num_subsystems == len(p.reg_refs) == p.num_subsystems
+            )
+            eligible = fixed_layout and shots == 1
+
+            if eligible:
+                self._check_segment_measurements(p, require_local=values is None)
+                for mode, ref in p.reg_refs.items():
+                    if prev is None and values is not None and not ref._from_measurement:
+                        continue
+                    value = values.get(mode) if values is not None else None
+                    ref._set_measurement(None if value is None else value.copy())
+            elif prev is not None:
                 for k, v in enumerate(self.samples):
-                    p.reg_refs[k].val = v
+                    p.reg_refs[k]._set_measurement(v)
+
+            if (
+                ordinary_gaussian
+                and shots == 1
+                and any(isinstance(cmd.op, _Delete) for cmd in p.circuit)
+            ):
+                self._check_deleting_reader(p, values, prev is None)
 
             # bind free parameters to their values
             p.bind_params(args)
             p.lock()
 
+            # A command failure can leave physical changes without a completed segment.
+            self._measured_values = None
             _, self.samples, self.samples_dict = self._run_program(p, **kwargs)
+            # Measurement.apply skips the backend when shots is None. With multiple shots,
+            # retain prior values only across a segment without measurement commands.
+            measurement_free_gap = (
+                fixed_layout
+                and not self.samples_dict
+                and (
+                    shots is None
+                    or (
+                        isinstance(shots, (int, np.integer))
+                        and shots > 1
+                        and not any(isinstance(cmd.op, Measurement) for cmd in p.circuit)
+                    )
+                )
+            )
+            if not (eligible or measurement_free_gap):
+                values = None
+            elif self.samples_dict:
+                # After handoff loss, only measurements from this completed segment are trusted.
+                if values is None:
+                    values = {}
+                for mode, history in self.samples_dict.items():
+                    values[mode] = history[-1].copy()
             self.run_progs.append(p)
+            self._measured_values = values
 
             if isinstance(p, TDMProgram) and received_rolled:
                 p.roll()
@@ -431,6 +515,7 @@ class LocalEngine(BaseEngine):
         backend_options = backend_options or {}
         super().reset(backend_options)
         self.backend.reset(**self.backend_options)
+        self._measured_values = {}
         # TODO should backend.reset and backend.begin_circuit be combined?
 
     def _init_backend(self, init_num_subsystems):
