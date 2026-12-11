@@ -146,7 +146,6 @@ def reconcile(events, root):
     }
 
 
-
 PROTECTED_REGRESSIONS = (
     "backend/test_states.py::TestParityExpectation::test_gaussian_subset_parity[0.5]",
     "integration/test_engine_integration.py::TestProperExecution::"
