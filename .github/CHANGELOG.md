@@ -32,6 +32,10 @@
 
 <h3>Bug fixes</h3>
 
+* Use the latest measurement from the correct wire when continuing a one-shot
+  Gaussian program with a linked reader.
+  [(#85)](https://github.com/KharonByte/strawberryfields/pull/85)
+
 * Expand deeply nested acyclic XIR gate definitions without hitting Python's
   recursion limit. [(#52)](https://github.com/KharonByte/strawberryfields/pull/52)
 
