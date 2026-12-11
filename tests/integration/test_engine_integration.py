@@ -161,6 +161,26 @@ class TestProperExecution:
 
         eng.run(prog)
 
+    @pytest.mark.gaussian
+    def test_linked_reader_uses_latest_measurement(self, hbar):
+        """A prebuilt reader uses the latest selected value on its physical wire."""
+        eng = sf.Engine("gaussian")
+        parent = sf.Program(2)
+        with parent.context as q:
+            ops.MeasureHomodyne(0, select=0.25) | q[1]
+        eng.run(parent)
+
+        latest = -0.375
+        update = sf.Program(parent)
+        with update.context as q:
+            ops.MeasureHomodyne(0, select=latest) | q[1]
+        reader = sf.Program(update)
+        with reader.context as q:
+            ops.Dgate(q[1].par) | q[0]
+
+        result = eng.run([update, reader])
+        assert result.state.means()[0] == pytest.approx(np.sqrt(2 * hbar) * latest)
+
     @pytest.mark.backends("tf")
     @pytest.mark.skipif(
         "BATCHED" not in os.environ, reason="Test for when combining batched samples"

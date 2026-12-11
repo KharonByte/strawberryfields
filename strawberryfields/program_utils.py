@@ -157,8 +157,24 @@ class RegRef:
 
     def __init__(self, ind):
         self.ind = ind  #: int: subsystem index
-        self.val = None  #: float, complex: Measurement result. None if the subsystem has not been measured yet.
+        self._val = None
+        self._from_measurement = False
         self.active = True  #: bool: True at construction, False after the subsystem is deleted
+
+    @property
+    def val(self):
+        """Measurement result or explicit input, initially None."""
+        return self._val
+
+    @val.setter
+    def val(self, value):
+        self._val = value
+        self._from_measurement = False
+
+    def _set_measurement(self, value):
+        """Record a value supplied by measurement or Engine handoff."""
+        self._val = value
+        self._from_measurement = True
 
     def __str__(self):
         return "q[{}]".format(self.ind)

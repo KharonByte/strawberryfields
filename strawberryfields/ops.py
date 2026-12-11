@@ -327,7 +327,7 @@ class Measurement(Operation):
 
         # store the results in the register reference objects
         for v, r in zip(np.transpose(values), reg):
-            r.val = v
+            r._set_measurement(v)
 
         return values
 
