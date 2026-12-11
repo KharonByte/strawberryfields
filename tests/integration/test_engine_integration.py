@@ -214,6 +214,28 @@ class TestProperExecution:
         with pytest.raises(ParameterError):
             eng.run(stale)
 
+    @pytest.mark.gaussian
+    def test_deleting_reader_after_measurement_free_multishot_segment(self, hbar):
+        """A measurement-free rotation preserves the completed input to a deleting reader."""
+        eng = sf.Engine("gaussian")
+        parent = sf.Program(3)
+        with parent.context as q:
+            ops.MeasureHomodyne(0, select=0.25) | q[0]
+        eng.run(parent)
+
+        gap = sf.Program(parent)
+        with gap.context as q:
+            ops.Rgate(0.1) | q[2]
+        assert eng.run(gap, shots=2).samples_dict == {}
+
+        reader = sf.Program(gap)
+        with reader.context as q:
+            ops.Dgate(q[0].par) | q[1]
+            ops.Del | q[2]
+        result = eng.run(reader)
+        assert result.state.num_modes == 2
+        assert result.state.means()[1] == pytest.approx(0.25 * np.sqrt(2 * hbar))
+
     @pytest.mark.backends("tf")
     @pytest.mark.skipif(
         "BATCHED" not in os.environ, reason="Test for when combining batched samples"

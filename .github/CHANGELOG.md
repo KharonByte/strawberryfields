@@ -32,8 +32,8 @@
 
 <h3>Bug fixes</h3>
 
-* Use the latest measurement from the correct wire when continuing a one-shot
-  Gaussian program with a linked reader.
+* Use the latest completed measurement on the correct wire in linked, one-shot,
+  unbatched Gaussian programs with a fixed active layout.
   [(#85)](https://github.com/KharonByte/strawberryfields/pull/85)
 
 * Expand deeply nested acyclic XIR gate definitions without hitting Python's

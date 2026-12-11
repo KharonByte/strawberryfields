@@ -345,17 +345,17 @@ class BaseEngine(abc.ABC):
             elif not p.can_follow(prev):
                 raise RuntimeError(f"Register mismatch: program {len(self.run_progs)}, '{p.name}'.")
 
-            # Keep the handoff only for uninterrupted one-shot, fixed-mode Gaussian programs.
             # A deleted mode remains in reg_refs, and a new mode increases its length.
-            ordinary_one_shot = (
+            ordinary_gaussian = (
                 type(self.backend) is GaussianBackend
                 and type(p) is Program
-                and kwargs["shots"] == 1
                 and not self.backend_options.get("batch_size")
             )
-            eligible = (
-                ordinary_one_shot and p.init_num_subsystems == len(p.reg_refs) == p.num_subsystems
+            shots = kwargs["shots"]
+            fixed_layout = (
+                ordinary_gaussian and p.init_num_subsystems == len(p.reg_refs) == p.num_subsystems
             )
+            eligible = fixed_layout and shots == 1
 
             if eligible:
                 self._check_segment_measurements(p, require_local=values is None)
@@ -368,7 +368,11 @@ class BaseEngine(abc.ABC):
                 for k, v in enumerate(self.samples):
                     p.reg_refs[k]._set_measurement(v)
 
-            if ordinary_one_shot and any(isinstance(cmd.op, _Delete) for cmd in p.circuit):
+            if (
+                ordinary_gaussian
+                and shots == 1
+                and any(isinstance(cmd.op, _Delete) for cmd in p.circuit)
+            ):
                 self._check_deleting_reader(p, values, prev is None)
 
             # bind free parameters to their values
@@ -378,7 +382,16 @@ class BaseEngine(abc.ABC):
             # A command failure can leave physical changes without a completed segment.
             self._measured_values = None
             _, self.samples, self.samples_dict = self._run_program(p, **kwargs)
-            if not eligible:
+            # A completed multi-shot segment can preserve earlier measurements, but
+            # only if its layout stayed fixed and it neither measured nor returned samples.
+            measurement_free_gap = (
+                fixed_layout
+                and isinstance(shots, (int, np.integer))
+                and shots > 1
+                and not self.samples_dict
+                and not any(isinstance(cmd.op, Measurement) for cmd in p.circuit)
+            )
+            if not (eligible or measurement_free_gap):
                 values = None
             elif self.samples_dict:
                 # After handoff loss, only measurements from this completed segment are trusted.
