@@ -257,9 +257,7 @@ class BaseEngine(abc.ABC):
                     if ref is not program.reg_refs.get(ref.ind):
                         raise ParameterError("Measured parameter belongs to a different program.")
                     if require_local and ref.ind not in measured:
-                        raise ParameterError(
-                            "Cross-segment measurement unavailable until the engine is reset."
-                        )
+                        raise ParameterError("No completed measurement available for this reader.")
             if isinstance(cmd.op, Measurement):
                 measured.update(ref.ind for ref in cmd.reg)
 
@@ -382,7 +380,10 @@ class BaseEngine(abc.ABC):
             _, self.samples, self.samples_dict = self._run_program(p, **kwargs)
             if not eligible:
                 values = None
-            elif values is not None:
+            elif self.samples_dict:
+                # After handoff loss, only measurements from this completed segment are trusted.
+                if values is None:
+                    values = {}
                 for mode, history in self.samples_dict.items():
                     values[mode] = history[-1].copy()
             self.run_progs.append(p)

@@ -23,6 +23,7 @@ import strawberryfields as sf
 from strawberryfields import ops
 from strawberryfields.backends import BaseFock, FockBackend, GaussianBackend
 from strawberryfields.backends.states import BaseState
+from strawberryfields.parameters import ParameterError
 
 try:
     from strawberryfields.backends.tfbackend import TFBackend
@@ -180,6 +181,38 @@ class TestProperExecution:
 
         result = eng.run([update, reader])
         assert result.state.means()[0] == pytest.approx(np.sqrt(2 * hbar) * latest)
+
+    @pytest.mark.gaussian
+    def test_linked_reader_recovers_after_failed_measurement_segment(self, hbar):
+        """A completed measurement restores its own wire after an interrupted segment."""
+        eng = sf.Engine("gaussian")
+        parent = sf.Program(3)
+        with parent.context as q:
+            ops.MeasureHomodyne(0, select=0.25) | q[2]
+        eng.run(parent)
+
+        interrupted = sf.Program(parent)
+        with interrupted.context as q:
+            ops.MeasureHomodyne(0, select=0.625) | q[2]
+            ops.MeasureThreshold(select=1) | q[0]
+        with pytest.raises(NotImplementedError, match="MeasureThreshold"):
+            eng.run(interrupted)
+
+        fresh = sf.Program(parent)
+        with fresh.context as q:
+            ops.MeasureHomodyne(0, select=-0.375) | q[1]
+        eng.run(fresh)
+        reader = sf.Program(fresh)
+        with reader.context as q:
+            ops.Dgate(q[1].par) | q[0]
+        result = eng.run(reader)
+        assert result.state.means()[0] == pytest.approx(-0.375 * np.sqrt(2 * hbar))
+
+        stale = sf.Program(reader)
+        with stale.context as q:
+            ops.Dgate(q[2].par) | q[0]
+        with pytest.raises(ParameterError):
+            eng.run(stale)
 
     @pytest.mark.backends("tf")
     @pytest.mark.skipif(
