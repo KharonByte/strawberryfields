@@ -648,14 +648,17 @@ class LocalEngine(BaseEngine):
             # overwrite the run options of previous programs
             # in the list
             program_lst = program
+            ordinary_programs = type(program) is list or type(program) is tuple
             for p in program:
                 if isinstance(p, TDMProgram):
                     raise NotImplementedError("Lists of TDM programs are not currently supported")
 
+                ordinary_programs = ordinary_programs and type(p) is Program
                 temp_run_options.update(p.run_options)
         else:
             # single program to execute
             program_lst = [program]
+            ordinary_programs = type(program) is Program
             temp_run_options.update(program.run_options)
 
         temp_run_options.update(kwargs or {})
@@ -677,7 +680,7 @@ class LocalEngine(BaseEngine):
         shots = eng_run_options["shots"]
         ordinary_multishot = (
             (type(self.backend) is GaussianBackend or type(self.backend) is BosonicBackend)
-            and all(type(segment) is Program for segment in program_lst)
+            and ordinary_programs
             and (
                 type(shots) is int or any(type(shots) is scalar for scalar in _NUMPY_INTEGER_TYPES)
             )
