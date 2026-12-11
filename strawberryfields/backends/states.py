@@ -1314,8 +1314,15 @@ class BaseGaussianState(BaseState):
         if len(modes) != len(set(modes)):
             raise ValueError("There can be no duplicates in the modes specified.")
 
-        mu = self.means()
-        cov = self.cov()
+        # Reduce only a nonempty proper subset of physical mode indices.
+        if (
+            isinstance(modes, (list, tuple, range, np.ndarray))
+            and 0 < len(modes) < self.num_modes
+            and all(np.dtype(type(m)).kind in "iu" and 0 <= m < self.num_modes for m in modes)
+        ):
+            mu, cov = self.reduced_gaussian(sorted(map(int, modes)))
+        else:
+            mu, cov = self.means(), self.cov()
         num = np.exp(-(0.5) * (mu @ (np.linalg.inv(cov) @ mu)))
         parity = ((self.hbar / 2) ** len(modes)) * num / (np.sqrt(np.linalg.det(cov)))
 

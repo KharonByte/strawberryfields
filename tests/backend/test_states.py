@@ -651,6 +651,23 @@ class TestNumberExpectation:
 
 
 class TestParityExpectation:
+    @pytest.mark.parametrize("hbar", [0.5], indirect=True)
+    def test_gaussian_subset_parity(self, hbar):
+        """The parity of either mode depends only on its marginal number distribution."""
+        prog = sf.Program(2)
+        with prog.context as q:
+            ops.Thermal(0.5) | q[0]
+            ops.Coherent(0.5) | q[1]
+
+        state = sf.Engine("gaussian").run(prog).state
+        # Evaluate the geometric and Poisson generating functions at -1.
+        thermal = 1 / (1 + 2 * 0.5)
+        coherent = np.exp(-2 * 0.5**2)
+        actual = [state.parity_expectation(modes) for modes in ([0], [1], [0, 1])]
+        np.testing.assert_allclose(
+            actual, [thermal, coherent, thermal * coherent], atol=1e-12, rtol=0
+        )
+
     @pytest.mark.backends("fock", "tf")
     def test_parity_fock(self, setup_backend, tol, batch_size):
         """Tests the parity operator for an even superposition of the first two number states"""
