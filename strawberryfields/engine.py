@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 from strawberryfields.device import Device
 from strawberryfields.result import Result
-from strawberryfields.ops import Measurement, _Delete
+from strawberryfields.ops import Measurement, MeasureHomodyne, _Delete
 from strawberryfields.parameters import ParameterError, par_regref_deps
 from strawberryfields.io import to_blackbird
 from strawberryfields.logger import create_logger
@@ -598,6 +598,21 @@ class LocalEngine(BaseEngine):
         samples_dict = {k: [np.array(i) for i in v] for k, v in samples_dict.items()}
         return samples, samples_dict
 
+    @staticmethod
+    def _is_real_homodyne_target(value):
+        """Recognize ordinary real scalars without coercing custom selection objects."""
+        cls = type(value)
+        if isinstance(value, np.generic):
+            dtype = np.dtype(cls)
+            return cls is dtype.type and dtype.kind in "iuf"
+        if isinstance(value, float):
+            # Preserve custom truth, conversion and unit-scaling behavior.
+            return all(
+                getattr(cls, method) is getattr(float, method)
+                for method in ("__bool__", "__float__", "__truediv__")
+            )
+        return cls is int
+
     # pylint:disable=too-many-branches
     def run(self, program, *, args=None, compile_options=None, **kwargs):
         """Execute quantum programs by sending them to the backend.
@@ -654,10 +669,31 @@ class LocalEngine(BaseEngine):
             raise NotImplementedError("Batching cannot be used together with multiple shots.")
 
         # check that post-selection and feed-forwarding is not used together with shots > 1
+        shots = eng_run_options["shots"]
+        ordinary_multishot = (
+            type(self.backend) in (GaussianBackend, BosonicBackend)
+            and all(type(segment) is Program for segment in program_lst)
+            and (
+                type(shots) is int
+                or (
+                    isinstance(shots, np.integer)
+                    and type(shots) is np.dtype(type(shots)).type
+                    and shots.dtype.kind in "iu"
+                )
+            )
+            and shots > 1
+        )
         for p in program_lst:
             for c in p.circuit or []:
                 try:
-                    if c.op.select and eng_run_options["shots"] > 1:
+                    selected = c.op.select
+                    if (
+                        ordinary_multishot
+                        and type(c.op) is MeasureHomodyne
+                        and self._is_real_homodyne_target(selected)
+                    ):
+                        selected = p._is_select(c.op)
+                    if selected and shots > 1:
                         raise NotImplementedError(
                             "Post-selection cannot be used together with multiple shots."
                         )
