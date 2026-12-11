@@ -20,6 +20,7 @@ One can think of each BaseEngine instance as a separate quantum computation.
 
 import abc
 import collections.abc
+import inspect
 import time
 import warnings
 from typing import TYPE_CHECKING, Any, Dict, Optional
@@ -44,6 +45,12 @@ from ._version import __version__
 
 # for automodapi, do not include the classes that should appear under the top-level strawberryfields namespace
 __all__ = ["BaseEngine", "LocalEngine", "BosonicEngine"]
+
+# Resolve NumPy's concrete scalar classes from its own built-in type codes.
+_NUMPY_INTEGER_TYPES = tuple(np.dtype(code).type for code in np.typecodes["AllInteger"])
+_NUMPY_REAL_TYPES = _NUMPY_INTEGER_TYPES + tuple(
+    np.dtype(code).type for code in np.typecodes["Float"]
+)
 
 
 class FailedJobError(Exception):
@@ -602,16 +609,14 @@ class LocalEngine(BaseEngine):
     def _is_real_homodyne_target(value):
         """Recognize ordinary real scalars without coercing custom selection objects."""
         cls = type(value)
-        if isinstance(value, np.generic):
-            dtype = np.dtype(cls)
-            return cls is dtype.type and dtype.kind in "iuf"
-        if isinstance(value, float):
-            # Preserve custom truth, conversion and unit-scaling behavior.
-            return all(
-                getattr(cls, method) is getattr(float, method)
-                for method in ("__bool__", "__float__", "__truediv__")
-            )
-        return cls is int
+        if cls is int or cls is float or any(cls is scalar for scalar in _NUMPY_REAL_TYPES):
+            return True
+        if type(cls) is not type or not issubclass(cls, float) or issubclass(cls, np.generic):
+            return False
+        return all(
+            inspect.getattr_static(cls, method) is float.__dict__[method]
+            for method in ("__bool__", "__float__", "__truediv__")
+        )
 
     # pylint:disable=too-many-branches
     def run(self, program, *, args=None, compile_options=None, **kwargs):
@@ -671,15 +676,10 @@ class LocalEngine(BaseEngine):
         # check that post-selection and feed-forwarding is not used together with shots > 1
         shots = eng_run_options["shots"]
         ordinary_multishot = (
-            type(self.backend) in (GaussianBackend, BosonicBackend)
+            (type(self.backend) is GaussianBackend or type(self.backend) is BosonicBackend)
             and all(type(segment) is Program for segment in program_lst)
             and (
-                type(shots) is int
-                or (
-                    isinstance(shots, np.integer)
-                    and type(shots) is np.dtype(type(shots)).type
-                    and shots.dtype.kind in "iu"
-                )
+                type(shots) is int or any(type(shots) is scalar for scalar in _NUMPY_INTEGER_TYPES)
             )
             and shots > 1
         )
