@@ -107,6 +107,7 @@ jobs:
           python -m pytest maintenance/test_skip_audit.py -q
           python maintenance/summarize_skip_audit.py "$RESULTS/exclusion-ledger.jsonl" \
             "$RESULTS/tests.xml" --report-revision="$GITHUB_SHA" \
+            --require-regression-coverage="${{ matrix.profile.id }}" \
             --output="$RESULTS/exclusion-summary.json"
 
       - name: Save test results, coverage and failure details
