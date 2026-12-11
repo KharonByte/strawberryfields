@@ -382,14 +382,19 @@ class BaseEngine(abc.ABC):
             # A command failure can leave physical changes without a completed segment.
             self._measured_values = None
             _, self.samples, self.samples_dict = self._run_program(p, **kwargs)
-            # A completed multi-shot segment can preserve earlier measurements, but
-            # only if its layout stayed fixed and it neither measured nor returned samples.
+            # Measurement.apply skips the backend when shots is None. With multiple shots,
+            # retain prior values only across a segment without measurement commands.
             measurement_free_gap = (
                 fixed_layout
-                and isinstance(shots, (int, np.integer))
-                and shots > 1
                 and not self.samples_dict
-                and not any(isinstance(cmd.op, Measurement) for cmd in p.circuit)
+                and (
+                    shots is None
+                    or (
+                        isinstance(shots, (int, np.integer))
+                        and shots > 1
+                        and not any(isinstance(cmd.op, Measurement) for cmd in p.circuit)
+                    )
+                )
             )
             if not (eligible or measurement_free_gap):
                 values = None

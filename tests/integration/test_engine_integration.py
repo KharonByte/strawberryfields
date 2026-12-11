@@ -215,8 +215,9 @@ class TestProperExecution:
             eng.run(stale)
 
     @pytest.mark.gaussian
-    def test_deleting_reader_after_measurement_free_multishot_segment(self, hbar):
-        """A measurement-free rotation preserves the completed input to a deleting reader."""
+    @pytest.mark.parametrize("shots", [2, None], ids=["two-shots", "no-shots"])
+    def test_deleting_reader_after_measurement_free_gap(self, hbar, shots):
+        """Preserve the completed input when the intervening segment takes no measurement."""
         eng = sf.Engine("gaussian")
         parent = sf.Program(3)
         with parent.context as q:
@@ -226,7 +227,9 @@ class TestProperExecution:
         gap = sf.Program(parent)
         with gap.context as q:
             ops.Rgate(0.1) | q[2]
-        assert eng.run(gap, shots=2).samples_dict == {}
+            if shots is None:
+                ops.MeasureHomodyne(0) | q[1]
+        assert eng.run(gap, shots=shots).samples_dict == {}
 
         reader = sf.Program(gap)
         with reader.context as q:
