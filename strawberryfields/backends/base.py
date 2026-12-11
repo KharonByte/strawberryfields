@@ -407,17 +407,21 @@ class BaseBackend:
     def measure_fock(self, modes, shots=1, select=None, **kwargs):
         """Measure the given modes in the Fock basis.
 
-        .. note::
-          When ``shots == 1``, updates the current system state to the
-          conditional state of that measurement result. When ``shots > 1``, the
-          system state is not updated.
+        The Gaussian backend returns samples without conditioning the circuit
+        state or resetting the measured modes, even for one shot. It raises
+        :exc:`NotImplementedError` when ``select`` is not ``None``.
+
+        A successful single-shot measurement on the NumPy Fock backend
+        conditions the remaining state and resets the measured modes to vacuum.
+        The NumPy Fock and TensorFlow backends do not support multiple shots
+        for this method. The Bosonic backend does not implement this method.
 
         Args:
             modes (Sequence[int]): which modes to measure
-            shots (int): number of measurement samples to obtain
-            select (None or Sequence[int]): If not None: desired values of the measurement results.
-                Enables post-selection on specific measurement results instead of random sampling.
-                ``len(select) == len(modes)`` is required.
+            shots (int): number of measurement samples to obtain, where supported
+            select (None or Sequence[int]): desired outcome for each measured mode
+                when postselection is supported, or ``None`` for ordinary sampling.
+                When provided, its length must match ``modes``.
         Returns:
             tuple[int]: measurement results
         """
