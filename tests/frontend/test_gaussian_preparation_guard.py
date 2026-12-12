@@ -35,6 +35,7 @@ FUNCTION = "test_correlated_gaussian_preparation"
 
 @pytest.fixture(autouse=True)
 def isolate_old_contracts(monkeypatch):
+    monkeypatch.setattr(checker, "BOSONIC_INSERTION_CASES", set())
     for name in (
         "REQUIRED",
         "UNBATCHED_REQUIRED",
