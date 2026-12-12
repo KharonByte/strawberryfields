@@ -368,6 +368,9 @@ def optimize_circuit(seq):
         List[Command]: optimized circuit
     """
 
+    # ops imports Command and RegRef from this module.
+    from .ops import Dgate
+
     def _print_list(i, q, print_fn=print):
         "For debugging."
         # pylint: disable=unreachable
@@ -399,12 +402,28 @@ def optimize_circuit(seq):
                         # todo treat it as a failed merge for now
                         i += 1
                         continue
+                    rows = [(q, i)]
+                    if (
+                        type(a.op) is Dgate
+                        and type(b.op) is Dgate
+                        and (a.op.measurement_deps or b.op.measurement_deps)
+                    ):
+                        # A measured displacement also occurs on its input wires.
+                        # Replace the same adjacent pair on all wires, once from the target.
+                        if k != a.reg[0].ind or a.op.measurement_deps != b.op.measurement_deps:
+                            raise MergeFailure
+                        for ref in a.op.measurement_deps:
+                            if ref.ind == k:
+                                continue
+                            row = grid[ref.ind]
+                            pos = row.index(a)
+                            if pos + 1 == len(row) or row[pos + 1] is not b:
+                                raise MergeFailure
+                            rows.append((row, pos))
                     op = a.op.merge(b.op)
-                    # merge was successful, delete the old ops
-                    del q[i : i + 2]
-                    # insert the merged op (unless it's identity)
-                    if op is not None:
-                        q.insert(i, Command(op, a.reg))
+                    replacement = [] if op is None else [Command(op, a.reg)]
+                    for row, pos in rows:
+                        row[pos : pos + 2] = replacement
                     # move one spot backwards to try another merge
                     if i > 0:
                         i -= 1

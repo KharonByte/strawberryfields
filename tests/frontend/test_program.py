@@ -26,7 +26,7 @@ from strawberryfields import program
 from strawberryfields import ops
 from strawberryfields.parameters import ParameterError, FreeParameter
 from strawberryfields.compilers.compiler import Compiler
-from strawberryfields.program_utils import validate_gate_parameters
+from strawberryfields.program_utils import list_to_DAG, validate_gate_parameters
 
 import blackbird as bb
 
@@ -695,6 +695,52 @@ class TestOptimizer:
 
         prog = prog.optimize()
         assert len(prog) == 0
+
+    @pytest.mark.gaussian
+    @pytest.mark.parametrize(
+        "order,gain,expected_x",
+        [((0, 1), 1, 15 / 4), ((1, 0), 1, 15 / 4), ((0, 0), 2, 6)],
+        ids=["q0-first", "q1-first", "shared-q0"],
+    )
+    def test_displacements_read_measurements(self, monkeypatch, order, gain, expected_x):
+        """Optimizing two displacements must preserve their measured inputs and signed sum."""
+        monkeypatch.setattr(sf, "hbar", 2)
+        target = max(order) + 1
+        for optimize in (False, True):
+            prog = sf.Program(target + 1)
+            with prog.context as q:
+                for wire, value in enumerate((1 / 4, -3 / 8)[:target]):
+                    ops.MeasureHomodyne(0, select=value) | q[wire]
+                for wire in order:
+                    ops.Dgate(1 + gain * q[wire].par) | q[target]
+
+            engine = sf.Engine("gaussian")
+            result = engine.run(prog, shots=1, compile_options={"optimize": optimize})
+            # At hbar=2, x shifts by twice the sum of real displacement amplitudes.
+            np.testing.assert_allclose(
+                result.state.means().reshape(2, -1)[:, target], [expected_x, 0], atol=1e-12, rtol=0
+            )
+            circuit = engine.run_progs[-1].circuit
+            last_on_wire = {
+                c.reg[0].ind: c for c in circuit if isinstance(c.op, ops.MeasureHomodyne)
+            }
+            gates = [c for c in circuit if isinstance(c.op, ops.Dgate)]
+            dag = list_to_DAG(circuit)
+            if optimize and len(gates) == 1:
+                assert gates[0] not in prog.circuit
+                inputs = [set(order)]
+            else:
+                assert len(gates) == 2
+                assert gates == [c for c in prog.circuit if isinstance(c.op, ops.Dgate)]
+                assert dag.has_edge(gates[0], gates[1])
+                inputs = [{wire} for wire in order]
+            for gate, wires in zip(gates, inputs):
+                assert [reg.ind for reg in gate.reg] == [target]
+                assert {reg.ind for reg in gate.op.measurement_deps} == wires
+                for wire in wires:
+                    assert circuit.index(last_on_wire[wire]) < circuit.index(gate)
+                    assert dag.has_edge(last_on_wire[wire], gate)
+                    last_on_wire[wire] = gate
 
     def test_merge_incompatible(self):
         """Test merging of incompatible gates does nothing"""
