@@ -424,19 +424,19 @@ class BaseBackend:
         raise NotImplementedError
 
     def measure_threshold(self, modes, shots=1, select=None, **kwargs):
-        """Measure the given modes in the thresholded Fock basis, i.e., zero or nonzero photons).
+        """Measure whether each requested mode contains any photons.
 
-        .. note::
-
-            When :code:``shots == 1``, updates the current system state to the conditional state of that
-            measurement result. When :code:``shots > 1``, the system state is not updated.
+        Backends that support conditional threshold measurements can update the circuit
+        state for a single shot. The Gaussian backend only returns the sampled outcomes.
+        Multiple shots, where supported, return samples without updating the circuit state.
 
         Args:
             modes (Sequence[int]): which modes to measure
             shots (int): number of measurement samples to obtain
-            select (None or Sequence[int]): If not None: desired values of the measurement results.
-                Enables post-selection on specific measurement results instead of random sampling.
-                ``len(select) == len(modes)`` is required.
+            select (None or Sequence[int]): desired outcome for each measured mode when
+                postselection is supported, or ``None`` for ordinary sampling.
+                The Gaussian backend raises :exc:`NotImplementedError` when
+                ``select`` is not ``None``.
         Returns:
             tuple[int]: measurement results
         """
