@@ -32,6 +32,9 @@
 
 <h3>Bug fixes</h3>
 
+* Prevent the optimizer from duplicating displacements that depend on measured registers.
+  [(#91)](https://github.com/KharonByte/strawberryfields/pull/91)
+
 * Compute Gaussian parity from the selected modes’ means and covariance.
   [(#84)](https://github.com/KharonByte/strawberryfields/pull/84)
 
