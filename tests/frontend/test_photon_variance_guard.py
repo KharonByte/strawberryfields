@@ -23,6 +23,7 @@ pytestmark = pytest.mark.frontend
 def photon_variance_report(tmp_path, monkeypatch):
     """An independent explicit matrix, not generated from the guard's catalog."""
     assert module.PHOTON_VARIANCE_REQUIRED == PHOTON_VARIANCE_REQUIREMENT
+    monkeypatch.setattr(module, "BOSONIC_INSERTION_CASES", set())
     monkeypatch.setattr(module, "REQUIRED", {})
     monkeypatch.setattr(module, "UNBATCHED_REQUIRED", {})
     monkeypatch.setattr(module, "BATCH_CAPABLE_REQUIRED", {})
