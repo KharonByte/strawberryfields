@@ -174,9 +174,9 @@ class TestFockRepresentation:
                 fock_tensor(S[i], (d[i, :num_mode] + 1j * d[i, num_mode:]) / 2, cutoff),
                 axes,
             )
-            assert np.allclose(Ggate_matrix[i], ref_state, atol=tol, rtol=0.0), (
-                f"Fock tensor mismatch at batch member {i}"
-            )
+            assert np.allclose(
+                Ggate_matrix[i], ref_state, atol=tol, rtol=0.0
+            ), f"Fock tensor mismatch at batch member {i}"
 
     @pytest.mark.parametrize("cutoff", [4, 5])
     def test_gaussian_gate_output(self, setup_backend, cutoff, tol):
