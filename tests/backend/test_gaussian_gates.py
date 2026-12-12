@@ -168,16 +168,15 @@ class TestFockRepresentation:
         S = np.stack([S, S, S])
         d = np.random.random((batch, 2 * num_mode))
         Ggate_matrix = gaussian_gate_matrix(S, d, cutoff, batched=True)
-        ref_state = np.transpose(
-            fock_tensor(S[0], (d[0, :num_mode] + 1j * d[0, num_mode:]) / 2, cutoff),
-            (0, 2, 1, 3) if num_mode == 2 else (0, 3, 1, 4, 2, 5),
-        )
-        assert np.allclose(Ggate_matrix[0], ref_state, atol=tol, rtol=0.0)
-        ref_state = np.transpose(
-            fock_tensor(S[2], (d[2, :num_mode] + 1j * d[2, num_mode:]) / 2, cutoff),
-            (0, 2, 1, 3) if num_mode == 2 else (0, 3, 1, 4, 2, 5),
-        )
-        assert np.allclose(Ggate_matrix[2], ref_state, atol=tol, rtol=0.0)
+        axes = (0, 2, 1, 3) if num_mode == 2 else (0, 3, 1, 4, 2, 5)
+        for i in range(batch):
+            ref_state = np.transpose(
+                fock_tensor(S[i], (d[i, :num_mode] + 1j * d[i, num_mode:]) / 2, cutoff),
+                axes,
+            )
+            assert np.allclose(Ggate_matrix[i], ref_state, atol=tol, rtol=0.0), (
+                f"Fock tensor mismatch at batch member {i}"
+            )
 
     @pytest.mark.parametrize("cutoff", [4, 5])
     def test_gaussian_gate_output(self, setup_backend, cutoff, tol):
