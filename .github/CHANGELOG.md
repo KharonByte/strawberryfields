@@ -32,6 +32,9 @@
 
 <h3>Bug fixes</h3>
 
+* Reject negative photon occupations when querying NumPy Fock state probabilities.
+  [(#103)](https://github.com/KharonByte/strawberryfields/pull/103)
+
 * Compute Gaussian parity from the selected modes’ means and covariance.
   [(#84)](https://github.com/KharonByte/strawberryfields/pull/84)
 

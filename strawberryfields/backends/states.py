@@ -650,6 +650,9 @@ class BaseFockState(BaseState):
         if max(n) >= self._cutoff:
             raise ValueError("Can't get distribution beyond truncation level")
 
+        if any(isinstance(k, (int, np.integer)) and k < 0 for k in n):
+            raise ValueError("Photon occupations must be nonnegative")
+
         if self._pure:
             return np.abs(self.ket()[tuple(n)]) ** 2
 
