@@ -2859,13 +2859,13 @@ class BipartiteGraphEmbed(Decomposition):
             B, mean_photon_per_mode=mean_photon_per_mode, atol=tol, rtol=0
         )
 
+        for m, s in enumerate(sq):
+            s = s if np.abs(s) >= _decomposition_tol else 0
+
+            if not (drop_identity and s == 0):
+                cmds.append(Command(S2gate(-s), (reg[m], reg[m + N])))
+
         if not self.identity or not drop_identity:
-            for m, s in enumerate(sq):
-                s = s if np.abs(s) >= _decomposition_tol else 0
-
-                if not (drop_identity and s == 0):
-                    cmds.append(Command(S2gate(-s), (reg[m], reg[m + N])))
-
             for X, _reg in ((U, reg[:N]), (V, reg[N:])):
 
                 if np.allclose(X, np.identity(len(X)), atol=_decomposition_tol, rtol=0):

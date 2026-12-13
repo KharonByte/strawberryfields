@@ -244,7 +244,7 @@ class TestGaussianBackendDecompositions:
         ratio /= ratio[0, 0]
         assert np.allclose(ratio, np.ones([n, n]), atol=tol)
 
-    def test_bipartite_graph_embed_edgeset(self, setup_eng, tol):
+    def test_bipartite_graph_embed_edgeset(self, setup_eng, tol, hbar):
         """Test that embedding a bipartite edge set B
         results in the property Amat/A = c J, where c is a real constant,
         and J is the all ones matrix"""
@@ -272,6 +272,20 @@ class TestGaussianBackendDecompositions:
         ratio = np.real_if_close(Amat[n:, :n] / B.T)
         ratio /= ratio[0, 0]
         assert np.allclose(ratio, np.ones([n, n]), atol=tol)
+
+        # A unit edge at the default target prepares one photon per mode on average.
+        eng, prog = setup_eng(2)
+        with prog.context as q:
+            ops.BipartiteGraphEmbed(np.array([[1.0]]), edges=True) | q
+
+        state = eng.run(prog).state
+        occupations = [state.mean_photon(i)[0] for i in range(2)]
+        np.testing.assert_allclose(occupations, [1, 1], atol=tol, rtol=0)
+        # In XXPP order the two-mode squeezed vacuum has opposite x and p correlations.
+        cov = state.cov()
+        np.testing.assert_allclose(
+            [cov[0, 1], cov[2, 3]], hbar * np.sqrt(2) * np.array([1, -1]), atol=tol, rtol=0
+        )
 
     @pytest.mark.backends("gaussian", "fock", "tf")
     @pytest.mark.parametrize("cutoff", [16], indirect=True)

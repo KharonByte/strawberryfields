@@ -32,6 +32,10 @@
 
 <h3>Bug fixes</h3>
 
+* Retain two-mode squeezing when embedding a bipartite graph supplied as a unit
+  edge matrix with identity gates omitted.
+  [(#95)](https://github.com/KharonByte/strawberryfields/pull/95)
+
 * Compute Gaussian parity from the selected modes’ means and covariance.
   [(#84)](https://github.com/KharonByte/strawberryfields/pull/84)
 
