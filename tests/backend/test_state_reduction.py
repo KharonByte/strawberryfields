@@ -134,7 +134,7 @@ def test_tensorflow_reduction_batch_gradient(setup_eng):
     engine, program = setup_eng(2, cutoff_dim=6, batch_size=2, dtype=tf.complex128)
     with program.context as q:
         ops.S2gate(squeezing) | (q[0], q[1])
-    with tf.GradientTape() as tape:
+    with tf.GradientTape(persistent=True) as tape:
         state = engine.run(program).state
         reduced = state.reduced_dm([0])
         vacuum = tf.math.real(reduced[:, 0, 0])
@@ -144,6 +144,7 @@ def test_tensorflow_reduction_batch_gradient(setup_eng):
     assert gradient is not None
     expected = 1 / np.cosh(squeezing.numpy()) ** 2
     np.testing.assert_allclose(vacuum.numpy(), expected, atol=1e-12, rtol=0)
-    np.testing.assert_allclose(
-        gradient.numpy(), -2 * np.tanh(squeezing.numpy()) * expected, atol=1e-12, rtol=0
-    )
+    expected_gradient = -2 * np.tanh(squeezing.numpy()) * expected
+    np.testing.assert_allclose(gradient.numpy(), expected_gradient, atol=1e-12, rtol=0)
+    jacobian = tape.jacobian(vacuum, squeezing, experimental_use_pfor=False)
+    np.testing.assert_allclose(jacobian.numpy(), np.diag(expected_gradient), atol=1e-12, rtol=0)
