@@ -147,7 +147,7 @@ class TestFockRepresentation:
     @pytest.mark.parametrize("phase_alpha", PHASE_ALPHAS)
     @pytest.mark.backends("fock", "tf", "gaussian", "bosonic")
     def test_normalized_after_loss_channel_on_coherent_state(
-        self, setup_backend, T, mag_alpha, phase_alpha, tol, state_trace
+        self, setup_backend, T, mag_alpha, phase_alpha, tol, state_trace, batch_size
     ):
         """Tests if a range of loss states are normalized."""
         backend = setup_backend(1)
@@ -156,6 +156,7 @@ class TestFockRepresentation:
         backend.loss(T, 0)
         state = backend.state()
         tr = state_trace(state)
+        assert np.shape(tr) == (() if batch_size is None else (batch_size,))
         assert np.allclose(tr, 1.0, atol=tol, rtol=0.0)
 
     @pytest.mark.parametrize("T", LOSS_TS)
