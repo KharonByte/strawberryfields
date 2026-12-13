@@ -536,6 +536,16 @@ class TestBosonicUserSpecifiedState:
         assert state.__eq__(state2)
 
 
+def test_reduced_bosonic_rejects_duplicate_modes():
+    """A sorted selector of valid length must still reject repeated mode indices."""
+    backend = bosonic.BosonicBackend()
+    backend.begin_circuit(3)
+    state = backend.state()
+
+    with pytest.raises(ValueError):
+        state.reduced_bosonic([0, 2, 2])
+
+
 class TestBosonicPrograms:
     """Tests that small programs run and return the correct output."""
 

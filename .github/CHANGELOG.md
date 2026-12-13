@@ -32,6 +32,9 @@
 
 <h3>Bug fixes</h3>
 
+* Reject repeated in-range mode indices when reducing a Bosonic state.
+  [(#98)](https://github.com/KharonByte/strawberryfields/pull/98)
+
 * Compute Gaussian parity from the selected modes’ means and covariance.
   [(#84)](https://github.com/KharonByte/strawberryfields/pull/84)
 
