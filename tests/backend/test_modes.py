@@ -18,6 +18,8 @@ import pytest
 
 import numpy as np
 
+from strawberryfields.backends import load_backend
+
 NUM_REPEATS = 10
 
 
@@ -49,6 +51,30 @@ class TestRepresentationIndependent:
 
         res = backend.get_modes()
         assert np.all(res == [1, 3])
+
+
+@pytest.mark.tf
+@pytest.mark.mixed
+def test_tf_grouped_deletion_preserves_survivors(batch_size):
+    """Deleting q0 and q2 retains the tagged mixture on q1 and vacuum on q3."""
+    pytest.importorskip("tensorflow")
+    backend = load_backend("tf")
+    backend.begin_circuit(4, cutoff_dim=2, pure=False, batch_size=batch_size)
+    backend.prepare_dm_state(np.diag([0.25, 0.75]), [1])
+    backend.del_mode([0, 2])
+
+    assert backend.get_modes() == [1, 3]
+    state = backend.state()
+    expected = np.zeros((2, 2, 2, 2))
+    expected[0, 0, 0, 0] = 0.25
+    expected[1, 1, 0, 0] = 0.75
+    batch_shape = () if batch_size is None else (batch_size,)
+    np.testing.assert_array_equal(
+        state.dm(), np.broadcast_to(expected, batch_shape + expected.shape)
+    )
+    trace = state.trace()
+    assert tuple(trace.shape) == batch_shape
+    np.testing.assert_array_equal(trace, 1)
 
 
 @pytest.mark.backends("fock", "tf")

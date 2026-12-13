@@ -188,9 +188,19 @@ class Circuit:
     def del_mode(self, modes_list):
         """Remove the modes in modes_list from the circuit."""
         pure = self._state_is_pure
-        for mode in modes_list:
-            reduced_state = ops.partial_trace(self._state, mode, pure, self._batched)
-            pure = False
+        if (
+            1 < len(modes_list) < self._num_modes
+            and all(type(mode) is int and 0 <= mode < self._num_modes for mode in modes_list)
+            and len(set(modes_list)) == len(modes_list)
+        ):
+            reduced_state = self._state
+            for mode in sorted(modes_list, reverse=True):
+                reduced_state = ops.partial_trace(reduced_state, mode, pure, self._batched)
+                pure = False
+        else:
+            for mode in modes_list:
+                reduced_state = ops.partial_trace(self._state, mode, pure, self._batched)
+                pure = False
         self._update_state(reduced_state)
         self._state_is_pure = False
         self._num_modes -= len(modes_list)
