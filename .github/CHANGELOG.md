@@ -36,6 +36,9 @@
   Gaussian or Bosonic program.
   [(#86)](https://github.com/KharonByte/strawberryfields/pull/86)
 
+* Preserve the NumPy Fock state when a selected photon count has zero probability.
+  [(#83)](https://github.com/KharonByte/strawberryfields/pull/83)
+
 * Compute Gaussian parity from the selected modes’ means and covariance.
   [(#84)](https://github.com/KharonByte/strawberryfields/pull/84)
 
