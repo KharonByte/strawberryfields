@@ -6,6 +6,10 @@
 
 <h3>Improvements</h3>
 
+* Test the Bosonic survivor state and measured-mode reset for both threshold
+  outcomes on a lossy two-mode squeezed state.
+  [(#93)](https://github.com/KharonByte/strawberryfields/pull/93)
+
 * Update the documentation build's Pillow pin from 12.3.0 to 13.0.0.
   [(#53)](https://github.com/KharonByte/strawberryfields/pull/53)
 

@@ -14,6 +14,9 @@
 
 r"""Unit tests for measurements in the Fock basis"""
 
+import math
+from unittest.mock import patch
+
 import pytest
 
 import numpy as np
@@ -102,6 +105,46 @@ class TestRepresentationIndependent:
 
             for i in range(num_modes):
                 assert meas_results[0][i] == 0 or meas_results[0][i] == 1
+
+
+@pytest.mark.bosonic
+@pytest.mark.parametrize(
+    "click, expected_survivor, expected_variance",
+    [(0, 7 / 8, 9 / 7), (1, 0, 83 / 21)],
+    ids=["no-click", "click"],
+)
+def test_bosonic_lossy_pair_threshold_state(
+    monkeypatch, click, expected_survivor, expected_variance
+):
+    """Check the conditional state for each threshold outcome on the attenuated wire."""
+    import strawberryfields as sf
+    from strawberryfields import ops
+
+    monkeypatch.setattr(sf, "hbar", 2)
+    prog = sf.Program(2)
+    with prog.context as q:
+        ops.S2gate(math.atanh(0.5), 0) | (q[0], q[1])
+        ops.LossChannel(0.5) | q[1]
+        ops.MeasureThreshold() | q[1]
+
+    engine = sf.Engine("bosonic")
+    # Force the binary draw to check the native state update independently of outcome frequencies.
+    with patch.object(np.random, "choice", return_value=np.int64(click)) as draw:
+        result = engine.run(prog, shots=1)
+    draw.assert_called_once()
+    assert draw.call_args.args == ((0, 1),)
+    assert 0 < draw.call_args.kwargs["p"][click] < 1
+
+    # P(n pairs) = (3/4)(1/4)^n and P(no click | n) = (1/2)^n.
+    # P(vacuum | no click) = (3/4)/(6/7) = 7/8. A click excludes vacuum on the survivor.
+    measured_vacuum = engine.backend.state(modes=[1]).fidelity_vacuum()
+    survivor_vacuum = engine.backend.state(modes=[0]).fidelity_vacuum()
+    np.testing.assert_array_equal(result.samples, [[click]])
+    np.testing.assert_allclose(measured_vacuum, 1, atol=1e-12, rtol=0)
+    np.testing.assert_allclose(survivor_vacuum, expected_survivor, atol=1e-12, rtol=0)
+    # At hbar=2 the number-diagonal survivor has Var(x) = 1 + 2 E[n | click outcome].
+    _, variance = result.state.quad_expectation(0)
+    np.testing.assert_allclose(variance, expected_variance, atol=1e-12, rtol=0)
 
 
 @pytest.mark.gaussian
