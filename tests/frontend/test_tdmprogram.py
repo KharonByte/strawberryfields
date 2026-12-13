@@ -816,20 +816,26 @@ class TestUnrolling:
         n = 2
 
         prog = sf.TDMProgram(N=2)
-        with prog.context([0] * n, [0] * n, [0] * n) as (p, q):
+        with prog.context([0] * n, [0.125, -0.375], [0] * n) as (p, q):
             ops.Sgate(0.5643, 0) | q[1]
             ops.BSgate(p[0]) | (q[1], q[0])
             ops.Rgate(p[1]) | q[1]
+            ops.Rgate(0.25).H | q[1]
             ops.MeasureHomodyne(p[2]) | q[0]
 
         prog_length = len(prog.circuit)
-        assert prog_length == 4
+        assert prog_length == 5
 
         prog.unroll()
         assert len(prog.circuit) == n * prog_length
 
+        rotations = [
+            (cmd.op.p[0], cmd.op.dagger) for cmd in prog.circuit if isinstance(cmd.op, ops.Rgate)
+        ]
+
         prog.roll()
         assert len(prog.circuit) == prog_length
+        assert rotations == [(0.125, False), (0.25, True), (-0.375, False), (0.25, True)]
 
     def test_unroll_shots(self):
         """Test unrolling program several times using different number of shots."""
