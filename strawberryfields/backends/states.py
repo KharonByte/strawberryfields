@@ -1583,7 +1583,18 @@ class BaseBosonicState(BaseState):
                 "The number of specified modes cannot be larger than the number of subsystems."
             )
 
-        ind = np.sort(np.concatenate([2 * np.array(modes), 2 * np.array(modes) + 1]))
+        mode_indices = np.array(modes)
+        if (
+            mode_indices.ndim == 1
+            and mode_indices.size > 1
+            and mode_indices.dtype.kind in "iu"
+            and 0 <= mode_indices[0]
+            and mode_indices[-1] < self._modes
+            and np.any(mode_indices[1:] == mode_indices[:-1])
+        ):
+            raise ValueError("The specified modes cannot be duplicated.")
+
+        ind = np.sort(np.concatenate([2 * mode_indices, 2 * mode_indices + 1]))
 
         mu = self._mus[:, ind]
         cov = self._covs[:, ind, :][:, :, ind]
