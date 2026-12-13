@@ -83,6 +83,10 @@ class TestBackendStateCreation:
 
         assert np.allclose(probs.flatten(), ref_probs.flatten(), atol=tol, rtol=0)
 
+        if backend.short_name == "fock":
+            with pytest.raises(ValueError):
+                state.fock_prob([-1])
+
 
 class TestBaseStateMeanPhotonNumber:
     """Tests for the mean photon number method"""
