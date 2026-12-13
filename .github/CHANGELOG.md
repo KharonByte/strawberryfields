@@ -32,6 +32,10 @@
 
 <h3>Bug fixes</h3>
 
+* Preserve the state and order of surviving modes when the TensorFlow backend
+  deletes multiple distinct modes and at least one mode remains.
+  [(#94)](https://github.com/KharonByte/strawberryfields/pull/94)
+
 * Compute Gaussian parity from the selected modes’ means and covariance.
   [(#84)](https://github.com/KharonByte/strawberryfields/pull/84)
 
