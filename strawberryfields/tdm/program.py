@@ -592,7 +592,10 @@ class TDMProgram(Program):
             if par_is_symbolic(params[i]):
                 params[i] = self.parameters[params[i].name][t % self.timebins]
 
-        self.append(cmd.op.__class__(*params), modes)
+        op = cmd.op.__class__(*params)
+        if type(cmd.op) is ops.Rgate:
+            op.dagger = cmd.op.dagger
+        self.append(op, modes)
 
     def assert_modes(self, device):
         """Check that the number of modes in the program is valid.

@@ -32,6 +32,9 @@
 
 <h3>Bug fixes</h3>
 
+* Preserve inverse rotations when unrolling time-domain programs.
+  [(#102)](https://github.com/KharonByte/strawberryfields/pull/102)
+
 * Compute Gaussian parity from the selected modes’ means and covariance.
   [(#84)](https://github.com/KharonByte/strawberryfields/pull/84)
 
