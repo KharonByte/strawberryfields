@@ -6,6 +6,9 @@
 
 <h3>Improvements</h3>
 
+* Update the pull-request dependency review action to v5.0.1.
+  [(#100)](https://github.com/KharonByte/strawberryfields/pull/100)
+
 * Update the documentation build's Pillow pin from 12.3.0 to 13.0.0.
   [(#53)](https://github.com/KharonByte/strawberryfields/pull/53)
 
