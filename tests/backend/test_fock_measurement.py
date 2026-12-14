@@ -83,7 +83,7 @@ class TestFockRepresentation:
         ):
             backend.measure_homodyne([0, 1], shots=-5)
 
-    def test_normalized_conditional_states(self, setup_backend, cutoff, pure, tol):
+    def test_normalized_conditional_states(self, setup_backend, cutoff, pure, tol, batch_size):
         """Tests if the conditional states resulting from Fock measurements in a subset of modes are normalized."""
         state_preps = [n for n in range(cutoff)] + [
             cutoff - n for n in range(cutoff)
@@ -94,7 +94,11 @@ class TestFockRepresentation:
             backend.reset(pure=pure)
 
             # cycles through consecutive triples in `state_preps`
-            backend.prepare_fock_state(state_preps[idx % cutoff], 0)
+            n0 = state_preps[idx % cutoff]
+            if batch_size is not None:
+                # Each member must be conditioned on its own first photon count.
+                n0 = (n0 + np.arange(batch_size)) % cutoff
+            backend.prepare_fock_state(n0, 0)
             backend.prepare_fock_state(state_preps[(idx + 1) % cutoff], 1)
             backend.prepare_fock_state(state_preps[(idx + 2) % cutoff], 2)
 
