@@ -33,6 +33,7 @@ def eng(backend):
 
 
 prog_txt = textwrap.dedent("""\
+    import numpy as np
     import strawberryfields as sf
     from strawberryfields import ops
 
@@ -50,6 +51,7 @@ prog_txt = textwrap.dedent("""\
 """)
 
 prog_txt_no_engine = textwrap.dedent("""\
+    import numpy as np
     import strawberryfields as sf
     from strawberryfields import ops
 
@@ -64,6 +66,7 @@ prog_txt_no_engine = textwrap.dedent("""\
 """)
 
 prog_txt_tdm = textwrap.dedent("""\
+    import numpy as np
     import strawberryfields as sf
     from strawberryfields import ops
 
@@ -171,6 +174,7 @@ class TestGenerateCode:
             "0",
             "42",
             "9.87",
+            "0.5235987755982987",  # One representable float below pi/6.
             "-0.2",
             "no_number",
             "{p3}",

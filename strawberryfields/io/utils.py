@@ -48,6 +48,7 @@ def generate_code(prog: Program, eng=None) -> str:
     .. code-block:: pycon
 
         >>> print(code_str)
+        import numpy as np
         import strawberryfields as sf
         from strawberryfields import ops
 
@@ -69,6 +70,7 @@ def generate_code(prog: Program, eng=None) -> str:
     Returns:
         str: the Strawberry Fields code, for constructing the program, as a string
     """
+    required_imports = set()
     code_seq = ["import strawberryfields as sf", "from strawberryfields import ops\n"]
 
     if isinstance(prog, TDMProgram):
@@ -94,7 +96,9 @@ def generate_code(prog: Program, eng=None) -> str:
     # check if program is a TDMProgram and format the context as appropriate
     if isinstance(prog, TDMProgram):
         # if the context arrays contain pi-values, factor out multiples of np.pi
-        tdm_params = [f"[{_factor_out_pi(par)}]" for par in prog.tdm_params]
+        tdm_params = [
+            f"[{_factor_out_pi(par, required_imports=required_imports)}]" for par in prog.tdm_params
+        ]
         code_seq.append("\nwith prog.context(" + ", ".join(tdm_params) + ") as (p, q):")
     else:
         code_seq.append("\nwith prog.context as q:")
@@ -104,9 +108,11 @@ def generate_code(prog: Program, eng=None) -> str:
         name = cmd.op.__class__.__name__
         if isinstance(prog, TDMProgram):
             format_dict = {k: f"p[{k[1:]}]" for k in prog.parameters.keys()}
-            params_str = _factor_out_pi(cmd.op.p).format(**format_dict)
+            params_str = _factor_out_pi(cmd.op.p, required_imports=required_imports).format(
+                **format_dict
+            )
         else:
-            params_str = _factor_out_pi(cmd.op.p)
+            params_str = _factor_out_pi(cmd.op.p, required_imports=required_imports)
 
         modes = [f"q[{r.ind}]" for r in cmd.reg]
         if len(modes) == 1:
@@ -120,10 +126,12 @@ def generate_code(prog: Program, eng=None) -> str:
     if eng:
         code_seq.append("\nresults = eng.run(prog)")
 
-    return "\n".join(code_seq)
+    return "\n".join([*sorted(required_imports), *code_seq])
 
 
-def _factor_out_pi(num_list: List[Union[Number, str]], denominator: int = 12) -> str:
+def _factor_out_pi(
+    num_list: List[Union[Number, str]], denominator: int = 12, *, required_imports=None
+) -> str:
     """Factors out pi, divided by the denominator value, from all numbers in a list
     and returns a string representation.
 
@@ -146,17 +154,15 @@ def _factor_out_pi(num_list: List[Union[Number, str]], denominator: int = 12) ->
 
         if np.isclose(p % factor, [0, factor]).any() and p != 0:
             gcd = np.gcd(int(p / factor), denominator)
-            if gcd == denominator:
-                if int(p / np.pi) == 1:
-                    a.append("np.pi")
-                else:
-                    a.append(f"{int(p / np.pi)}*np.pi")
-            else:
-                coeff = int(p / factor / gcd)
-                if coeff == 1:
-                    a.append(f"np.pi/{int(denominator / gcd)}")
-                else:
-                    a.append(f"{coeff}*np.pi/{int(denominator / gcd)}")
+            divisor = int(denominator / gcd)
+            coeff = int(p / np.pi) if divisor == 1 else int(p / factor / gcd)
+            if isinstance(p, float) and (coeff * np.pi) / divisor != p:
+                a.append(repr(p))
+                continue
+            expr = "np.pi" if coeff == 1 else f"{coeff}*np.pi"
+            a.append(expr if divisor == 1 else f"{expr}/{divisor}")
+            if required_imports is not None:
+                required_imports.add("import numpy as np")
         else:
             a.append(str(p))
     return ", ".join(a)
