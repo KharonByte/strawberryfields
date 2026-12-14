@@ -32,6 +32,10 @@
 
 <h3>Bug fixes</h3>
 
+* Import NumPy when generated Python uses a numeric π expression and preserve nearby
+  float angles that would otherwise round to a different rotation.
+  [(#118)](https://github.com/KharonByte/strawberryfields/issues/118)
+
 * Preserve the NumPy Fock state when a selected photon count has zero probability.
   [(#83)](https://github.com/KharonByte/strawberryfields/pull/83)
 
