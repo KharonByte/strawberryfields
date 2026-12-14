@@ -130,11 +130,15 @@ class TestProperExecution:
         assert prog.register[1].val is None
 
     @pytest.mark.backends("bosonic")
-    def test_return_ancillae_samples(self, setup_eng):
+    def test_return_ancillae_samples(self, setup_eng, monkeypatch):
         """Engine returns measurement samples from ancillary states
         used for measurement-based gates."""
         eng, prog = setup_eng(1)
 
+        draws = iter((0.25, -0.5, 0.75))
+        monkeypatch.setattr(
+            np.random, "multivariate_normal", lambda mean, cov: np.array([next(draws), 0.0])
+        )
         with prog.context as q:
             ops.MSgate(1, avg=False) | q
             ops.MSgate(1, avg=False) | q
@@ -143,6 +147,18 @@ class TestProperExecution:
         assert isinstance(eng, sf.engine.BosonicEngine)
         assert len(res.ancillae_samples[0]) == 2
         assert str(res) == "<Result: shots=0, num_modes=0, num_ancillae=2, contains state=True>"
+
+        original = res.ancillae_samples[0].copy()
+        successor = sf.Program(prog)
+        with successor.context as q:
+            ops.MSgate(0.2, r_anc=1, avg=False) | q
+        later = eng.run(successor, modes=[])
+        assert res.ancillae_samples[0] == original
+
+        later_history = later.ancillae_samples[0].copy()
+        later.ancillae_samples[0].clear()
+        assert eng.backend.ancillae_samples_dict[0] == later_history
+        assert res.ancillae_samples[0] == original
 
     # TODO: Some of these tests should probably check *something* after execution
 
