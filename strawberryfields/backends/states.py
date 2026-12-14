@@ -297,8 +297,9 @@ class BaseState(abc.ABC):
             pvec (array): array of discretized :math:`p` quadrature values
 
         Returns:
-            array: 2D array of size [len(xvec), len(pvec)], containing reduced Wigner function
-            values for specified x and p values.
+            array or scalar: Reduced Wigner function values. For the Gaussian backend, grids
+            with multiple values on each axis have shape ``(len(pvec), len(xvec))``,
+            with momentum along rows and position along columns.
         """
         raise NotImplementedError
 
@@ -747,8 +748,9 @@ class BaseFockState(BaseState):
             pvec (array): array of discretized :math:`p` quadrature values
 
         Returns:
-            array: 2D array of size [len(xvec), len(pvec)], containing reduced Wigner function
-            values for specified x and p values.
+            array: Reduced Wigner function values. For grids with multiple values on each
+            axis, the shape is ``(len(pvec), len(xvec))``. Entry ``[i, j]`` is evaluated
+            at position ``xvec[j]`` and momentum ``pvec[i]``.
         """
         rho = self.reduced_dm(mode)
         Q, P = np.meshgrid(xvec, pvec)
@@ -1629,8 +1631,9 @@ class BaseBosonicState(BaseState):
             pvec (array): array of discretized :math:`p` quadrature values
 
         Returns:
-            array: 2D array of size ``[len(xvec), len(pvec)]``, containing reduced Wigner function
-            values for specified x and p values.
+            array: Reduced Wigner function values. For grids with multiple values on each
+            axis, the shape is ``(len(pvec), len(xvec))``. Entry ``[i, j]`` is evaluated
+            at position ``xvec[j]`` and momentum ``pvec[i]``.
 
         Raises:
             ValueError: if mode is not an integer or out of range

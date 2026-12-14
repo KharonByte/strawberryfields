@@ -75,6 +75,10 @@
 
 <h3>Documentation</h3>
 
+* Correct the Wigner grid dimensions in the state API documentation. For grids with
+  multiple points on each axis, rows index momentum and columns index position.
+  [(#120)](https://github.com/KharonByte/strawberryfields/pull/120)
+
 * Clarify when threshold measurements update the circuit state and how the Gaussian
   backend handles click samples and postselection. [(#82)](https://github.com/KharonByte/strawberryfields/pull/82)
 
