@@ -252,6 +252,17 @@ class FockBackend(BaseFock):
 
             indStr = "".join(ind) + "->" + keep_indices
             red_state = np.einsum(indStr, rho)
+            if (
+                pure
+                and 0 < len(modes) < num_modes
+                and all(
+                    isinstance(mode, (int, np.integer))
+                    and not isinstance(mode, (bool, np.bool_, np.timedelta64))
+                    and 0 <= mode < num_modes
+                    for mode in modes
+                )
+            ):
+                pure = False  # A partial trace returns density-matrix data.
 
             # permute indices of returned state to reflect the ordering of modes (we know and hence can assume that red_state is a mixed state)
         if modes != sorted(modes):

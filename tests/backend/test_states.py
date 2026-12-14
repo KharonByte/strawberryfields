@@ -44,7 +44,7 @@ class TestBackendStateCreation:
         if isinstance(backend, backends.BaseFock):
             assert state.cutoff_dim == cutoff
 
-    def test_reduced_state_creation(self, setup_backend):
+    def test_reduced_state_creation(self, setup_backend, pure, cutoff, tol):
         """Test backend returns a properly formed reduced state object"""
         backend = setup_backend(3)
         state = backend.state(modes=[0, 2])
@@ -52,6 +52,28 @@ class TestBackendStateCreation:
         assert state.num_modes == 2
         assert state.mode_names == {0: "q[0]", 1: "q[2]"}
         assert state.mode_indices == {"q[0]": 0, "q[2]": 1}
+
+        if not isinstance(backend, backends.FockBackend) or not pure:
+            return
+
+        # One whole-register preparation keeps the NumPy Fock parent in ket storage.
+        ket = np.zeros((cutoff, cutoff, cutoff), dtype=complex)
+        ket[0, 0, 0] = 0.5
+        ket[0, 0, 1] = 0.5j
+        ket[0, 1, 0] = 1 / np.sqrt(2)
+        backend.prepare_ket_state(ket, [0, 1, 2])
+        assert backend.state().is_pure
+
+        selected = backend.state([0, 2])
+        assert selected.mode_names == {0: "q[0]", 1: "q[2]"}
+        assert not selected.is_pure
+        assert selected.ket() is None
+        expected_dm = np.zeros((cutoff,) * 4, dtype=complex)
+        # Tracing out q1 adds the two q1 occupation blocks; q0 remains in vacuum.
+        expected_dm[0, 0, :2, :2] = [[0.75, -0.25j], [0.25j, 0.25]]
+        assert selected.dm().shape == expected_dm.shape
+        np.testing.assert_allclose(selected.dm(), expected_dm, atol=tol, rtol=0)
+        np.testing.assert_allclose(selected.trace(), 1, atol=tol, rtol=0)
 
     def test_reduced_state_fidelity(self, setup_backend, tol):
         """Test backend calculates correct fidelity of reduced coherent state"""
