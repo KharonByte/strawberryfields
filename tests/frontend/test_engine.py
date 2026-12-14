@@ -407,6 +407,25 @@ class TestMultipleShotsErrors:
         ):
             meng.run(prog, **{"shots": 2})
 
+    class PlainFloat(float):
+        """A float subtype that inherits the built-in numerical behavior."""
+
+    @pytest.mark.parametrize("zero", [0.0, PlainFloat(-0.0)], ids=["float", "float-subclass"])
+    def test_zero_selected_homodyne_rejects_before_dispatch(self, zero):
+        """A two-shot rejection must precede even the first gate in the program."""
+        eng = sf.Engine("bosonic")
+        prog = sf.Program(2)
+        with prog.context as q:
+            ops.Dgate(0.125) | q[1]
+            ops.MeasureHomodyne(0, select=zero) | q[0]
+
+        with pytest.raises(
+            NotImplementedError,
+            match=r"^Post-selection cannot be used together with multiple shots\.$",
+        ):
+            eng.run(prog, shots=2)
+        assert eng.backend.circuit is None
+
     @pytest.mark.parametrize("meng", engines)
     def test_feedforward_error(self, meng):
         """Check that correct error is raised with feed-forwarding and shots > 1."""
