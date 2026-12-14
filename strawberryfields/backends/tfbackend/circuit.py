@@ -759,8 +759,10 @@ class Circuit:
                     f = fock_state[:, idx]
                 else:
                     f = fock_state[idx]
+                # Earlier projections removed one lower-numbered mode each.
+                remaining_mode = mode - idx
                 conditional_state = ops.conditional_state(
-                    conditional_state, f, mode, self._state_is_pure, batched=self._batched
+                    conditional_state, f, remaining_mode, self._state_is_pure, batched=self._batched
                 )
 
             if self._state_is_pure:
