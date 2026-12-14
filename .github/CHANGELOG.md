@@ -32,6 +32,10 @@
 
 <h3>Bug fixes</h3>
 
+* Condition each TensorFlow batch member on its own photon count when a one-shot
+  measurement leaves other modes unmeasured.
+  [(#113)](https://github.com/KharonByte/strawberryfields/pull/113)
+
 * Preserve the NumPy Fock state when a selected photon count has zero probability.
   [(#83)](https://github.com/KharonByte/strawberryfields/pull/83)
 
