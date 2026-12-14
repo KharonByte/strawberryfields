@@ -213,10 +213,10 @@ def generate_fock_chart(state, modes, cutoff):
     Returns:
         dict: a Plot.ly JSON-format bar chart
     """
-    num_modes = len(modes)
+    selected_modes = sorted(modes)
 
     # Reduced density matrices
-    rho = [state.reduced_dm(n, cutoff=cutoff) for n in range(num_modes)]
+    rho = [state.reduced_dm(n, cutoff=cutoff) for n in selected_modes]
     photon_dists = np.array([np.real(np.diagonal(p)) for p in rho])
 
     n = np.arange(cutoff)
@@ -228,11 +228,11 @@ def generate_fock_chart(state, modes, cutoff):
     chart = deepcopy(barchart_default)
     chart["data"] = [dict() for i in range(num_modes)]
 
-    for idx, n in enumerate(sorted(modes)):
+    for idx, n in enumerate(selected_modes):
         chart["data"][idx]["type"] = "bar"
         chart["data"][idx]["marker"] = {"color": "#1f9094"}
         chart["data"][idx]["x"] = xlabels
-        chart["data"][idx]["y"] = photon_dists[n].tolist()
+        chart["data"][idx]["y"] = photon_dists[idx].tolist()
 
         if idx == 0:
             Xax = ("xaxis", "x")
@@ -254,7 +254,7 @@ def generate_fock_chart(state, modes, cutoff):
             "fixedrange": True,
             "gridcolor": "rgba(0,0,0,0)",
         }
-        val_mean_photon = str(np.round(mean[n], 3))
+        val_mean_photon = str(np.round(mean[idx], 3))
         expr_mean_photon = r"$\langle \hat{n} \rangle=" + val_mean_photon + "$"
         chart["layout"]["annotations"][idx]["text"] = expr_mean_photon
         chart["layout"]["annotations"][idx]["x"] = idx / num_modes + dXa + 0.5 / num_modes

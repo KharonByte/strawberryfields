@@ -32,6 +32,9 @@
 
 <h3>Bug fixes</h3>
 
+* Fix Fock probability charts for subsets such as mode 1 alone in a two-mode state.
+  [(#111)](https://github.com/KharonByte/strawberryfields/issues/111)
+
 * Preserve the NumPy Fock state when a selected photon count has zero probability.
   [(#83)](https://github.com/KharonByte/strawberryfields/pull/83)
 

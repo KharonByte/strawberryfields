@@ -22,7 +22,7 @@ import pytest
 from scipy.special import factorial as fac
 
 import strawberryfields as sf
-from strawberryfields.ops import BSgate, MeasureFock, Sgate, Vac
+from strawberryfields.ops import BSgate, Fock, MeasureFock, Sgate, Vac
 from strawberryfields.plot import (
     plot_wigner,
     generate_fock_chart,
@@ -345,7 +345,7 @@ class TestFockProbPlotting:
 
         with prog.context as q:
             Vac | q[0]
-            Vac | q[1]
+            Fock(1) | q[1]
 
         state = eng.run(prog).state
 
@@ -355,6 +355,10 @@ class TestFockProbPlotting:
         assert res_chart["data"] == exp_chat["data"]
         assert res_chart["layout"] == exp_chat["layout"]
         assert res_chart["config"] == exp_chat["config"]
+
+        selected = generate_fock_chart(state, [1], state.cutoff_dim)
+        assert selected["layout"]["xaxis"]["title"] == "mode 1"
+        assert selected["data"][0]["y"] == [0, 1, 0, 0, 0]
 
 
 class TestQuadProbPlotting:
