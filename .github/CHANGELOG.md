@@ -32,6 +32,9 @@
 
 <h3>Bug fixes</h3>
 
+* Give each Bosonic Engine result its own per-mode ancillary sample lists.
+  [(#107)](https://github.com/KharonByte/strawberryfields/pull/107)
+
 * Preserve the NumPy Fock state when a selected photon count has zero probability.
   [(#83)](https://github.com/KharonByte/strawberryfields/pull/83)
 
