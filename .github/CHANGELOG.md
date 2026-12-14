@@ -32,6 +32,10 @@
 
 <h3>Bug fixes</h3>
 
+* Use the current mode position at each projection when the TensorFlow backend
+  counts photons in several modes and leaves other modes unmeasured.
+  [(#112)](https://github.com/KharonByte/strawberryfields/pull/112)
+
 * Preserve the NumPy Fock state when a selected photon count has zero probability.
   [(#83)](https://github.com/KharonByte/strawberryfields/pull/83)
 
