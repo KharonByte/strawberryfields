@@ -108,6 +108,14 @@ def test_squeezed_coherent(setup_backend, hbar, tol):
 
     assert np.allclose(W, Wexact, atol=0.01, rtol=0)
 
+    if backend.short_name == "bosonic":
+        # One positive momentum value samples the tilted ellipse along a single row.
+        x_cols = slice(40, 61, 10)
+        p_row = slice(60, 61)
+        row = state.wigner(0, XVEC[x_cols], XVEC[p_row])
+        assert row.shape == (1, 3)
+        np.testing.assert_allclose(row, Wexact[p_row, x_cols], atol=tol, rtol=0)
+
 
 def test_two_mode_squeezed(setup_backend, hbar, tol):
     """Test Wigner function for a two mode squeezed state
