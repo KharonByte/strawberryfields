@@ -143,6 +143,11 @@ class TestFockRepresentation:
                 )
             assert np.allclose(meas_result, ref_result, atol=tol, rtol=0)
 
+            expected_occupations = n.copy()
+            expected_occupations[meas_modes] = 0
+            prob = backend.state().fock_prob(expected_occupations)
+            assert np.allclose(prob, 1, atol=tol, rtol=0)
+
 
 @pytest.mark.backends("fock", "tf", "gaussian")
 class TestRepresentationIndependent:
