@@ -1654,9 +1654,10 @@ class BaseBosonicState(BaseState):
                 arr = np.array([X - means[i, 0], P - means[i, 1]])
                 arr = arr.squeeze()
             else:
-                # need to specify dtype for creating an ndarray from ragged
-                # sequences
-                arr = np.array([X - means[i, 0], P - means[i, 1]], dtype=object)
+                # Keep the two sparse coordinate arrays as separate objects.
+                arr = np.empty(2, dtype=object)
+                arr[0] = X - means[i, 0]
+                arr[1] = P - means[i, 1]
 
             exp_arg = arr @ np.linalg.inv(covs[i]) @ arr
             prefactor = 1 / (np.sqrt(np.linalg.det(2 * np.pi * covs[i])))

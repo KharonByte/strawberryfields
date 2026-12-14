@@ -32,6 +32,8 @@
 
 <h3>Bug fixes</h3>
 
+* Fix Bosonic Wigner evaluation on a grid with one momentum and multiple position values, returning one row in position order.
+
 * Preserve the NumPy Fock state when a selected photon count has zero probability.
   [(#83)](https://github.com/KharonByte/strawberryfields/pull/83)
 
