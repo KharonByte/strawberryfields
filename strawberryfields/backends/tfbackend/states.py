@@ -491,8 +491,9 @@ class FockStateTF(BaseFockState):
             pvec (array): array of discretized :math:`p` quadrature values
 
         Returns:
-            array: 2D array of size [len(xvec), len(pvec)], containing reduced Wigner function
-            values for specified x and p values.
+            array: Reduced Wigner function values. For grids with multiple values on each
+            axis, the shape is ``(len(pvec), len(xvec))``. Entry ``[i, j]`` is evaluated
+            at position ``xvec[j]`` and momentum ``pvec[i]``.
         """
         if not self.batched:
             return super().wigner(mode, xvec, pvec)
