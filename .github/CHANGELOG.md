@@ -32,6 +32,10 @@
 
 <h3>Bug fixes</h3>
 
+* Return density-matrix data with the correct storage type when selecting a
+  nonempty proper subset of modes from a NumPy Fock ket.
+  [(#61)](https://github.com/KharonByte/strawberryfields/issues/61)
+
 * Preserve the NumPy Fock state when a selected photon count has zero probability.
   [(#83)](https://github.com/KharonByte/strawberryfields/pull/83)
 
