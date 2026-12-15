@@ -421,7 +421,7 @@ class BaseBackend:
             shots (int): number of measurement samples to obtain, where supported
             select (None or Sequence[int]): desired outcome for each measured mode
                 when postselection is supported, or ``None`` for ordinary sampling.
-                When provided, its length must match ``modes``.
+                For a one-dimensional selection, provide one count per measured mode.
         Returns:
             tuple[int]: measurement results
         """
