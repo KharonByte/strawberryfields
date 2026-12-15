@@ -6,6 +6,9 @@
 
 <h3>Improvements</h3>
 
+* Check that coherent-state loss normalization returns one trace per batch member.
+  [(#97)](https://github.com/KharonByte/strawberryfields/pull/97)
+
 * Update the documentation build's Pillow pin from 12.3.0 to 13.0.0.
   [(#53)](https://github.com/KharonByte/strawberryfields/pull/53)
 
