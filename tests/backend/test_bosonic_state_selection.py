@@ -33,6 +33,7 @@ def test_bosonic_state_selection_keeps_values_with_mode_names(monkeypatch, route
     if route == "backend":
         backend = load_backend("bosonic")
         backend.begin_circuit(2)
+        backend.squeeze(np.log(2) / 2, np.pi / 2, 1)
         backend.displacement(0.25, 0.0, 0)
         backend.displacement(0.75, np.pi / 2, 1)
         select = backend.state
@@ -41,6 +42,7 @@ def test_bosonic_state_selection_keeps_values_with_mode_names(monkeypatch, route
         def select(modes):
             prog = sf.Program(2)
             with prog.context as q:
+                ops.Sgate(np.log(2) / 2, np.pi / 2) | q[1]
                 ops.Dgate(0.25, 0.0) | q[0]
                 ops.Dgate(0.75, np.pi / 2) | q[1]
             return sf.Engine("bosonic").run(prog, modes=modes).state
@@ -56,6 +58,14 @@ def test_bosonic_state_selection_keeps_values_with_mode_names(monkeypatch, route
         assert actual.shape == (len(ids),)
         expected = np.array([0.25, 0.75j])[ids]
         np.testing.assert_allclose(actual, expected, atol=1e-12, rtol=0)
+        # In x0,p0,x1,p1 order the squeezed mode has variances 5/4
+        # and symmetrized x-p covariance -3/4 at hbar=2.
+        cov = np.eye(4)
+        cov[2:, 2:] = [[1.25, -0.75], [-0.75, 1.25]]
+        axes = [2 * mode + quadrature for mode in ids for quadrature in (0, 1)]
+        expected_cov = cov[np.ix_(axes, axes)][None, :, :]
+        assert state.covs().shape == expected_cov.shape
+        np.testing.assert_allclose(state.covs(), expected_cov, atol=1e-12, rtol=0)
     assert reverse == [1, 0]
 
 
