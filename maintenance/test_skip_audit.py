@@ -13,7 +13,12 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from maintenance.summarize_skip_audit import junit_identity, reconcile
+from maintenance.summarize_skip_audit import (
+    PROTECTED_REGRESSIONS,
+    junit_identity,
+    reconcile,
+    require_regression_coverage,
+)
 
 
 def test_parameter_delimiters_are_not_class_separators():
@@ -180,3 +185,63 @@ class Dormant:
     )["outcome"] = "passed"
     with pytest.raises(ValueError, match="contradicts"):
         reconcile(altered, ET.parse(junit).getroot())
+
+
+def regression_example(profile, omitted=None, setup_skip=None):
+    nodes = [node for node in PROTECTED_REGRESSIONS if node != omitted]
+    selected = [] if profile.startswith("tensorflow-batched-") else nodes
+    events = [{"event": "session_start", "profile": profile}]
+    events.extend({"event": "collected", "nodeid": node} for node in nodes)
+    events.append({"event": "selection", "nodeids": selected})
+    if not selected:
+        events.append({"event": "deselected", "nodeids": nodes})
+    root = ET.fromstring("<testsuites><testsuite/></testsuites>")
+    for node in selected:
+        cls, name = junit_identity(node)
+        case = ET.SubElement(root[0], "testcase", classname=cls, name=name)
+        if node == setup_skip:
+            ET.SubElement(case, "skipped", message="fixture unavailable")
+            phases = (("setup", "skipped"), ("teardown", "passed"))
+        else:
+            phases = (("setup", "passed"), ("call", "passed"), ("teardown", "passed"))
+        events.extend(
+            {
+                "event": "runtime",
+                "nodeid": node,
+                "phase": phase,
+                "outcome": outcome,
+                "wasxfail": None,
+            }
+            for phase, outcome in phases
+        )
+    events.append(
+        {
+            "event": "session_finish",
+            "exitstatus": 0,
+            "collected": len(nodes),
+            "selected": len(selected),
+            "reports": sum(event["event"] == "runtime" for event in events),
+            "collectonly": False,
+        }
+    )
+    return events, root
+
+
+@pytest.mark.parametrize("profile", ["all-backends", "tensorflow-batched-pure"])
+def test_required_regressions_catch_concordant_omissions(profile):
+    events, root = regression_example(profile)
+    reconcile(events, root)
+    require_regression_coverage(events, profile)
+
+    events, root = regression_example(profile, omitted=PROTECTED_REGRESSIONS[0])
+    reconcile(events, root)
+    with pytest.raises(ValueError, match="expected exactly one collected identity"):
+        require_regression_coverage(events, profile)
+
+
+def test_required_regression_must_execute_its_call():
+    profile = "all-backends"
+    events, root = regression_example(profile, setup_skip=PROTECTED_REGRESSIONS[0])
+    assert reconcile(events, root)["outcomes"]["skipped"] == 1
+    with pytest.raises(ValueError, match="expected passing setup, call and teardown"):
+        require_regression_coverage(events, profile)
