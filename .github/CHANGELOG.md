@@ -6,6 +6,9 @@
 
 <h3>Improvements</h3>
 
+* Update the CI and developer Black pins to 26.12.0.
+  [(#101)](https://github.com/KharonByte/strawberryfields/pull/101)
+
 * Update the documentation build's Pillow pin from 12.3.0 to 13.0.0.
   [(#53)](https://github.com/KharonByte/strawberryfields/pull/53)
 
