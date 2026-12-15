@@ -840,6 +840,7 @@ class TestBosonicState:
         purity2 = backend.state().purity()
         assert np.allclose(purity1, 1, atol=tol, rtol=0)
         assert purity2 < 1
+        assert np.allclose(purity2, 1 / 3, atol=tol, rtol=0)
 
     @pytest.mark.backends("gaussian", "bosonic")
     def test_displacement(self, setup_backend, tol):
