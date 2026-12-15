@@ -170,7 +170,7 @@ class TestVGBS:
         gbs.add_A_init_samples(np.zeros((2, dim)))
         assert gbs.A_init_samples.shape == (4, dim)
         assert np.allclose(gbs.A_init_samples[:2], np.ones((2, dim)))
-        assert np.allclose(gbs.A_init_samples[2:3], np.zeros((2, dim)))
+        assert np.allclose(gbs.A_init_samples[2:], np.zeros((2, dim)))
 
     def test_get_A_init_samples_none_there(self, adj, n_mean, monkeypatch, dim, embedding):
         """Test if get_A_init_samples generates the required samples when none are present in

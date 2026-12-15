@@ -6,6 +6,9 @@
 
 <h3>Improvements</h3>
 
+* Check both appended rows in the VGBS sample-cache test.
+  [(#99)](https://github.com/KharonByte/strawberryfields/pull/99)
+
 * Update the documentation build's Pillow pin from 12.3.0 to 13.0.0.
   [(#53)](https://github.com/KharonByte/strawberryfields/pull/53)
 
