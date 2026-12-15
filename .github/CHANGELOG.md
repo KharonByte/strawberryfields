@@ -6,6 +6,9 @@
 
 <h3>Improvements</h3>
 
+* Check each TensorFlow batch member’s reduced-state probability gradients.
+  [(#104)](https://github.com/KharonByte/strawberryfields/pull/104)
+
 * Update the documentation build's Pillow pin from 12.3.0 to 13.0.0.
   [(#53)](https://github.com/KharonByte/strawberryfields/pull/53)
 
