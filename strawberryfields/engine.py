@@ -20,6 +20,7 @@ One can think of each BaseEngine instance as a separate quantum computation.
 
 import abc
 import collections.abc
+import inspect
 import time
 import warnings
 from typing import TYPE_CHECKING, Any, Dict, Optional
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
 
 from strawberryfields.device import Device
 from strawberryfields.result import Result
-from strawberryfields.ops import Measurement, _Delete
+from strawberryfields.ops import Measurement, MeasureHomodyne, _Delete
 from strawberryfields.parameters import ParameterError, par_regref_deps
 from strawberryfields.io import to_blackbird
 from strawberryfields.logger import create_logger
@@ -44,6 +45,12 @@ from ._version import __version__
 
 # for automodapi, do not include the classes that should appear under the top-level strawberryfields namespace
 __all__ = ["BaseEngine", "LocalEngine", "BosonicEngine"]
+
+# Resolve NumPy's concrete scalar classes from its own built-in type codes.
+_NUMPY_INTEGER_TYPES = tuple(np.dtype(code).type for code in np.typecodes["AllInteger"])
+_NUMPY_REAL_TYPES = _NUMPY_INTEGER_TYPES + tuple(
+    np.dtype(code).type for code in np.typecodes["Float"]
+)
 
 
 class FailedJobError(Exception):
@@ -598,6 +605,19 @@ class LocalEngine(BaseEngine):
         samples_dict = {k: [np.array(i) for i in v] for k, v in samples_dict.items()}
         return samples, samples_dict
 
+    @staticmethod
+    def _is_real_homodyne_target(value):
+        """Recognize ordinary real scalars without coercing custom selection objects."""
+        cls = type(value)
+        if cls is int or cls is float or any(cls is scalar for scalar in _NUMPY_REAL_TYPES):
+            return True
+        if type(cls) is not type or not issubclass(cls, float) or issubclass(cls, np.generic):
+            return False
+        return all(
+            inspect.getattr_static(cls, method) is float.__dict__[method]
+            for method in ("__bool__", "__float__", "__truediv__")
+        )
+
     # pylint:disable=too-many-branches
     def run(self, program, *, args=None, compile_options=None, **kwargs):
         """Execute quantum programs by sending them to the backend.
@@ -628,14 +648,17 @@ class LocalEngine(BaseEngine):
             # overwrite the run options of previous programs
             # in the list
             program_lst = program
+            ordinary_programs = type(program) is list or type(program) is tuple
             for p in program:
                 if isinstance(p, TDMProgram):
                     raise NotImplementedError("Lists of TDM programs are not currently supported")
 
+                ordinary_programs = ordinary_programs and type(p) is Program
                 temp_run_options.update(p.run_options)
         else:
             # single program to execute
             program_lst = [program]
+            ordinary_programs = type(program) is Program
             temp_run_options.update(program.run_options)
 
         temp_run_options.update(kwargs or {})
@@ -654,10 +677,26 @@ class LocalEngine(BaseEngine):
             raise NotImplementedError("Batching cannot be used together with multiple shots.")
 
         # check that post-selection and feed-forwarding is not used together with shots > 1
+        shots = eng_run_options["shots"]
+        ordinary_multishot = (
+            (type(self.backend) is GaussianBackend or type(self.backend) is BosonicBackend)
+            and ordinary_programs
+            and (
+                type(shots) is int or any(type(shots) is scalar for scalar in _NUMPY_INTEGER_TYPES)
+            )
+            and shots > 1
+        )
         for p in program_lst:
             for c in p.circuit or []:
                 try:
-                    if c.op.select and eng_run_options["shots"] > 1:
+                    selected = c.op.select
+                    if (
+                        ordinary_multishot
+                        and type(c.op) is MeasureHomodyne
+                        and self._is_real_homodyne_target(selected)
+                    ):
+                        selected = p._is_select(c.op)
+                    if selected and shots > 1:
                         raise NotImplementedError(
                             "Post-selection cannot be used together with multiple shots."
                         )

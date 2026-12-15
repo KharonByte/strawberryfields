@@ -367,9 +367,13 @@ class Circuit:
 
     def norm(self):
         """returns the norm of the state"""
+        return self._state_norm(self._state)
+
+    def _state_norm(self, state):
+        """Return the ket norm or density matrix trace for this circuit."""
         if self._pure:
-            return sqrt(np.vdot(self._state, self._state).real)
-        return ops.trace(self._state, self._num_modes)
+            return sqrt(np.vdot(state, state).real)
+        return ops.trace(state, self._num_modes)
 
     def alloc(self, n=1):
         """allocate a number of modes at the end of the state."""
@@ -657,14 +661,16 @@ class Circuit:
             select_values = [s for s in select if s is not None]
 
             # project out postselected modes
-            self._state = ops.project_reset(
+            projected = ops.project_reset(
                 selected, select_values, self._state, self._pure, self._num_modes, self._trunc
             )
 
-            if self.norm() == 0:
+            norm = self._state_norm(projected)
+            if norm == 0:
                 raise ZeroDivisionError("Measurement has zero probability.")
 
-            self._state = self._state / self.norm()
+            projected /= norm
+            self._state = projected
 
         else:
             # no post-selection; modes to measure are the modes provided

@@ -146,6 +146,19 @@ class TestPostselection:
             else:
                 assert np.all(photons_out == total_photons)
 
+    @pytest.mark.backends("fock")
+    def test_impossible_fock_postselection_preserves_state(self, setup_eng):
+        """Selecting vacuum from a one-photon state leaves the photon in the live backend."""
+        eng, prog = setup_eng(1)
+        with prog.context as q:
+            ops.Fock(1) | q[0]
+            ops.MeasureFock(select=0) | q[0]
+
+        with pytest.raises(ZeroDivisionError, match="Measurement has zero probability"):
+            eng.run(prog)
+
+        assert eng.backend.state().fock_prob([1]) == 1
+
     @pytest.mark.backends("gaussian", "fock")
     @pytest.mark.parametrize("cutoff", [48], indirect=True)
     def test_embed_graph(self, setup_eng, hbar, state_moments):
