@@ -146,6 +146,60 @@ def reconcile(events, root):
     }
 
 
+PROTECTED_REGRESSIONS = (
+    "backend/test_states.py::TestParityExpectation::test_gaussian_subset_parity[0.5]",
+    "integration/test_engine_integration.py::TestProperExecution::"
+    "test_linked_reader_uses_latest_measurement",
+    "integration/test_engine_integration.py::TestProperExecution::"
+    "test_linked_reader_recovers_after_failed_measurement_segment",
+    "integration/test_engine_integration.py::TestProperExecution::"
+    "test_deleting_reader_after_measurement_free_gap[two-shots]",
+    "integration/test_engine_integration.py::TestProperExecution::"
+    "test_deleting_reader_after_measurement_free_gap[no-shots]",
+)
+ORDINARY_PROFILES = ("all-backends", "non-tensorflow", "local-without-cloud")
+BATCH_PROFILES = ("tensorflow-batched-pure", "tensorflow-batched-mixed")
+EXPECTED_PHASES = [
+    ("setup", "passed", None),
+    ("call", "passed", None),
+    ("teardown", "passed", None),
+]
+
+
+def require_regression_coverage(events, profile):
+    """Check five named regressions after reconciling collection, phases and JUnit."""
+    if profile not in ORDINARY_PROFILES + BATCH_PROFILES or events[0].get("profile") != profile:
+        raise ValueError(f"Regression coverage profile does not match the report: {profile!r}")
+    if events[-1]["collectonly"]:
+        raise ValueError("Regression coverage requires executed tests, not collection only.")
+
+    targets = set(PROTECTED_REGRESSIONS)
+    collected, selected, deselected = Counter(), Counter(), Counter()
+    phases = defaultdict(list)
+    for event in events:
+        kind = event["event"]
+        if kind == "collected" and event["nodeid"] in targets:
+            collected[event["nodeid"]] += 1
+        elif kind == "selection":
+            selected.update(nodeid for nodeid in event["nodeids"] if nodeid in targets)
+        elif kind == "deselected":
+            deselected.update(nodeid for nodeid in event["nodeids"] if nodeid in targets)
+        elif kind == "runtime" and event["nodeid"] in targets:
+            phases[event["nodeid"]].append((event["phase"], event["outcome"], event["wasxfail"]))
+
+    errors = []
+    for nodeid in PROTECTED_REGRESSIONS:
+        if collected[nodeid] != 1:
+            errors.append(f"{nodeid}: expected exactly one collected identity")
+        elif profile in BATCH_PROFILES:
+            if deselected[nodeid] != 1 or selected[nodeid] or phases[nodeid]:
+                errors.append(f"{nodeid}: expected explicit TensorFlow-batched deselection")
+        elif selected[nodeid] != 1 or deselected[nodeid] or phases[nodeid] != EXPECTED_PHASES:
+            errors.append(f"{nodeid}: expected passing setup, call and teardown")
+    if errors:
+        raise ValueError("Missing or incorrect required regression coverage:\n" + "\n".join(errors))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ledger", type=Path)
@@ -154,9 +208,17 @@ def main():
         "--report-revision", required=True, help="Externally verified report revision"
     )
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--require-regression-coverage",
+        choices=ORDINARY_PROFILES + BATCH_PROFILES,
+        metavar="PROFILE",
+        help="Require the named regressions to match the supplied CI profile.",
+    )
     args = parser.parse_args()
     events = [json.loads(line) for line in args.ledger.read_text(encoding="utf-8").splitlines()]
     result = reconcile(events, ET.parse(args.junit).getroot())
+    if args.require_regression_coverage is not None:
+        require_regression_coverage(events, args.require_regression_coverage)
     result["evidence"] = {
         "ledger_sha256": hashlib.sha256(args.ledger.read_bytes()).hexdigest(),
         "junit_sha256": hashlib.sha256(args.junit.read_bytes()).hexdigest(),
