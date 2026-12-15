@@ -1146,12 +1146,14 @@ class MeasureFock(Measurement):
 
     Also accessible via the shortcut variable ``Measure``.
 
-    After measurement, the modes are reset to the vacuum state.
+    A successful single-shot photon count on the NumPy Fock backend conditions
+    the remaining state and resets the measured modes to vacuum.
 
     .. warning::
-        Photon counting is available in the Gaussian backend,
-        but the state of the circuit is not updated after measurement
-        (since it would be non-Gaussian).
+        The Gaussian backend returns photon-count samples without conditioning
+        the circuit state or resetting the measured modes, even for one shot.
+        It does not support selecting a particular count with ``select``.
+        The Bosonic backend does not implement photon counting.
 
     .. details::
 
