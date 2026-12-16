@@ -120,6 +120,8 @@ class TestFockRepresentation:
         backend.prepare_ket_state(random_kets, 0)
         state = backend.state()
         batched_probs = np.array(state.all_fock_probs())
+        assert batched_probs.shape == (batch_size, cutoff)
+        assert np.allclose(batched_probs, np.abs(random_kets) ** 2, atol=tol, rtol=0.0)
 
         individual_probs = []
         for random_ket in random_kets:
